@@ -91,3 +91,37 @@ at random within the most frequent confusion pairs. Causes are one reader's judg
 - **Possible fixes:** let agents see both products for mixed complaints, or merge labels
   that consumers do not separate reliably. More model complexity is unlikely to resolve
   labels that contradict the text.
+
+## Final test
+
+Run once on 2026-12-29, after the rules and choices above were committed. 5,000 rows from
+November and December 2025. Full report: `reports/final_test.json`.
+
+| Model | Macro F1 | Weighted F1 | Accuracy | Top-3 accuracy | Macro F1, new wording |
+|---|---:|---:|---:|---:|---:|
+| M0 | 0.1483 | 0.4367 | 0.5890 | 0.8518 | 0.1461 |
+| **M1 (champion)** | **0.7655** | 0.8507 | 0.8524 | 0.9902 | 0.7641 |
+| M2 | 0.7555 | 0.8387 | 0.8422 | 0.9854 | 0.7546 |
+| M3 | 0.7564 | 0.8400 | 0.8436 | 0.9864 | 0.7553 |
+
+"New wording" here excludes 200 test rows that mostly repeat training phrases.
+
+Champion by label:
+
+| Label | Precision | Recall | F1 | Support |
+|---|---:|---:|---:|---:|
+| Credit reporting or other personal consumer reports | 0.92 | 0.94 | 0.93 | 2,945 |
+| Debt collection | 0.78 | 0.72 | 0.75 | 797 |
+| Checking or savings account | 0.75 | 0.80 | 0.78 | 517 |
+| Money transfer, virtual currency, or money service | 0.68 | 0.58 | 0.63 | 240 |
+| Credit card | 0.76 | 0.74 | 0.75 | 501 |
+
+- **Review policy:** at the frozen threshold of 0.65, 85.9% of complaints are accepted
+  with 90.5% accuracy and 14.1% go to review. This is close to the validation estimate.
+- **Drop from validation:** the champion lost 0.013 macro F1. Money transfer fell the most
+  among its labels and is the weakest, with 82 of 240 cases predicted as bank accounts.
+- **Size of the lead:** M1 leads M2 and M3 by about 0.01. No significance test was run, so
+  this supports "at least as good and much faster", not "clearly more accurate".
+- **Money transfer** is the one label where M2 is better: F1 0.67 against 0.63.
+
+The test period is now used. Any later model change needs a new, untouched period.
