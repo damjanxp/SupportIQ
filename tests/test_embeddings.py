@@ -33,6 +33,11 @@ class StubEncoder:
     def count_tokens(self, texts: Sequence[str]) -> list[int]:
         return [len(text.split()) + 2 for text in texts]
 
+    def later_windows(self, text: str, limit: int) -> list[str]:
+        words, size = text.split(), self.max_tokens - 2
+        starts = range(size, len(words), size)[:limit]
+        return [" ".join(words[start : start + size]) for start in starts]
+
 
 class FeatureTests(unittest.TestCase):
     def describe(self, text: str) -> dict[str, float]:
@@ -67,20 +72,38 @@ class EmbeddingCacheTests(unittest.TestCase):
 
     def test_cached_texts_are_not_encoded_again(self):
         encoder = StubEncoder()
-        first = embed(encoder, ["a longer text", "short"], self.cache)
+        first = embed(encoder, ["a longer text", "short"], 1, self.cache)
         self.assertEqual(first.shape, (2, 384))
         self.assertEqual(first.dtype, np.float32)
         encoder.encoded.clear()
-        second = embed(encoder, ["short", "new", "A  longer TEXT"], self.cache)
+        second = embed(encoder, ["short", "new", "A  longer TEXT"], 1, self.cache)
         self.assertEqual(encoder.encoded, ["new"])
         np.testing.assert_array_equal(second[[2, 0]], first)
 
     def test_another_revision_does_not_reuse_vectors(self):
-        embed(StubEncoder(), ["text"], self.cache)
+        embed(StubEncoder(), ["text"], 1, self.cache)
         changed = StubEncoder()
         changed.revision = "stub-revision-2"
-        embed(changed, ["text"], self.cache)
+        embed(changed, ["text"], 1, self.cache)
         self.assertEqual(changed.encoded, ["text"])
+
+    def test_windows_are_averaged_by_token_count(self):
+        encoder = StubEncoder()
+        long = "a b c d e f g h i"  # Windows of 6 and 3 words: 8 and 5 tokens.
+        # The stub does not cut texts, so a long first piece is encoded whole.
+        parts = encoder.encode([long, "g h i"])
+        expected = parts[0] * 8 + parts[1] * 5
+        expected /= np.linalg.norm(expected)
+        for cache in (None, self.cache):
+            result = embed(encoder, [long, "a b"], 4, cache)
+            np.testing.assert_allclose(result[0], expected, atol=1e-6)
+            np.testing.assert_allclose(result[1], encoder.encode(["a b"])[0], atol=1e-6)
+
+    def test_window_limit(self):
+        words = " ".join("abcdefghijklmnopqrstuvwxyz")
+        self.assertEqual(
+            StubEncoder().later_windows(words, 2), ["g h i j k l", "m n o p q r"]
+        )
 
     def test_bad_vectors_are_rejected(self):
         for bad in (np.zeros((1, 384)), np.full((1, 384), np.nan), np.ones((1, 3))):

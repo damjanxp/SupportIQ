@@ -21,7 +21,7 @@ from supportiq.ml.embeddings import (
     Encoder,
     MiniLMEncoder,
     describe_encoder,
-    encode_checked,
+    embed,
 )
 from supportiq.ml.features import FEATURE_NAMES, FEATURES_VERSION, numeric_features
 
@@ -47,12 +47,19 @@ class Bundle:
     def labels(self) -> list[str]:
         return self.metadata["labels"]
 
-    def predict(self, texts: Sequence[str]) -> np.ndarray:
-        """Return one row of scores per raw text, in the frozen label order."""
+    @property
+    def windows(self) -> int:
+        return self.metadata.get("windows", 1)
+
+    def predict(self, texts: Sequence[str], cache_dir: Path | None = None) -> np.ndarray:
+        """Return one row of scores per raw text, in the frozen label order.
+
+        The cache is for repeated evaluation of prepared data, not for live requests.
+        """
         sanitized = [sanitize(text) for text in texts]
         inputs: Any = sanitized
         if self.encoder is not None:
-            vectors = encode_checked(self.encoder, sanitized)
+            vectors = embed(self.encoder, sanitized, self.windows, cache_dir)
             inputs = model_inputs(self.metadata["input"], vectors, sanitized)
         return predict_scores(self.model, inputs, len(self.labels))
 

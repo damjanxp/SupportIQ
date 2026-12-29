@@ -34,6 +34,8 @@ class Encoder(Protocol):
 
     def count_tokens(self, texts: Sequence[str]) -> list[int]: ...
 
+    def later_windows(self, text: str, limit: int) -> list[str]: ...
+
 
 class MiniLMEncoder:
     """all-MiniLM-L6-v2 with fixed weights, loaded from local files only."""
@@ -64,6 +66,22 @@ class MiniLMEncoder:
         """Count tokens before truncation, including the two special tokens."""
         encoded = self._model.tokenizer(list(texts), truncation=False, verbose=False)
         return [len(ids) for ids in encoded["input_ids"]]
+
+    def later_windows(self, text: str, limit: int) -> list[str]:
+        """Return up to `limit` pieces of text beyond the first encoder window."""
+        offsets = self._model.tokenizer(
+            text,
+            truncation=False,
+            verbose=False,
+            add_special_tokens=False,
+            return_offsets_mapping=True,
+        )["offset_mapping"]
+        size = self.max_tokens - 2  # Two special tokens are added to every window.
+        starts = range(size, len(offsets), size)[:limit]
+        return [
+            text[offsets[start][0] : offsets[min(start + size, len(offsets)) - 1][1]]
+            for start in starts
+        ]
 
 
 def download_minilm(directory: Path = MINILM_DIR) -> Path:
@@ -99,11 +117,37 @@ def encode_checked(encoder: Encoder, sanitized: Sequence[str]) -> np.ndarray:
     return vectors
 
 
-def embed(encoder: Encoder, sanitized: Sequence[str], cache_dir: Path) -> np.ndarray:
-    """Return one vector per text and compute only those missing from the cache.
+def embed(
+    encoder: Encoder, sanitized: Sequence[str], windows: int, cache_dir: Path | None
+) -> np.ndarray:
+    """Return one vector per text.
+
+    With one window the encoder cuts off long texts. With more, the vectors of the
+    first `windows` pieces are averaged by token count and normalized again.
+    """
+    if windows == 1:
+        return _embed_first_window(encoder, sanitized, cache_dir)
+    # The first piece is the text itself, because the encoder cuts it anyway. Its
+    # vector is therefore shared with the single-window cache.
+    pieces = [[text, *encoder.later_windows(text, windows - 1)] for text in sanitized]
+    flat = [piece for group in pieces for piece in group]
+    vectors = _embed_first_window(encoder, flat, cache_dir)
+    tokens = np.minimum(encoder.count_tokens(flat), encoder.max_tokens)
+    owner = np.repeat(np.arange(len(pieces)), [len(group) for group in pieces])
+    pooled = np.zeros((len(pieces), encoder.dimension), dtype=np.float32)
+    np.add.at(pooled, owner, vectors * tokens[:, None].astype(np.float32))
+    return pooled / np.linalg.norm(pooled, axis=1, keepdims=True)
+
+
+def _embed_first_window(
+    encoder: Encoder, sanitized: Sequence[str], cache_dir: Path | None
+) -> np.ndarray:
+    """Encode texts, computing only those missing from the cache.
 
     The key ignores case and whitespace, as does the uncased MiniLM tokenizer.
     """
+    if cache_dir is None:
+        return encode_checked(encoder, sanitized)
     parts = [encoder.name.split("/")[-1], encoder.revision]
     parts += [f"tokens{encoder.max_tokens}", f"sanitizer{SANITIZER_VERSION}"]
     path = cache_dir / ("-".join(parts) + ".npz")

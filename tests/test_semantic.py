@@ -51,6 +51,15 @@ class SemanticTrainingTests(unittest.TestCase):
                 self.assertEqual(scores.argmax(axis=1).tolist(), [0, 1, 2, 3, 4])
                 np.testing.assert_allclose(scores.sum(axis=1), 1, atol=1e-5)
 
+    def test_selected_setting_is_used_and_survives_reload(self):
+        setting = {"n_estimators": 20, "class_weight": "balanced", "windows": 2}
+        places = (self.root / name for name in ("data", "models2", "runs2", "cache"))
+        report = train_semantic(*places, StubEncoder(), setting)[0]
+        self.assertEqual(report["config"]["n_estimators"], 20)
+        self.assertEqual(report["config"]["class_weight"], "balanced")
+        bundle = load_bundle(self.root / "models2" / report["run_id"], StubEncoder())
+        self.assertEqual(bundle.windows, 2)
+
     def test_another_encoder_revision_is_rejected(self):
         encoder = StubEncoder()
         encoder.revision = "other"

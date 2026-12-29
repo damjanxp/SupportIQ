@@ -83,7 +83,36 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     command.set_defaults(run=_train_semantic)
     _add_training_arguments(command)
-    command.add_argument("--cache", type=Path, default=Path("data/cache"))
+
+    command = commands.add_parser(
+        "tune", help="search small grids for M1 and M2 on validation"
+    )
+    command.set_defaults(run=_tune)
+    _add_training_arguments(command)
+
+    command = commands.add_parser(
+        "train-selected", help="train M0 to M3 with the settings chosen by tune"
+    )
+    command.set_defaults(run=_train_selected)
+    _add_training_arguments(command)
+
+    command = commands.add_parser(
+        "freeze", help="fix candidates, champion and review threshold on validation"
+    )
+    command.set_defaults(run=_freeze)
+    _add_training_arguments(command)
+    command.add_argument("--runs", nargs=4, required=True, metavar="RUN_ID")
+
+    command = commands.add_parser(
+        "final-test", help="evaluate the frozen candidates on the test set, once"
+    )
+    command.set_defaults(run=_final_test)
+    _add_training_arguments(command)
+
+    command = commands.add_parser("latency", help="time single requests to one bundle")
+    command.set_defaults(run=_latency)
+    command.add_argument("--bundle", type=Path, required=True)
+    command.add_argument("--data", type=Path, default=PROCESSED)
 
     command = commands.add_parser("predict", help="rank the products for one complaint")
     command.set_defaults(run=_predict)
@@ -95,7 +124,8 @@ def _build_parser() -> argparse.ArgumentParser:
 def _add_training_arguments(command: argparse.ArgumentParser) -> None:
     command.add_argument("--data", type=Path, default=PROCESSED)
     command.add_argument("--artifacts", type=Path, default=Path("artifacts"))
-    command.add_argument("--reports", type=Path, default=Path("reports/runs"))
+    command.add_argument("--reports", type=Path, default=Path("reports"))
+    command.add_argument("--cache", type=Path, default=Path("data/cache"))
 
 
 def _inspect(args: argparse.Namespace) -> None:
@@ -126,7 +156,7 @@ def _eda(args: argparse.Namespace) -> None:
 def _train_baselines(args: argparse.Namespace) -> None:
     from supportiq.ml.train import train_baselines
 
-    _print_runs(train_baselines(args.data, args.artifacts, args.reports))
+    _print_runs(train_baselines(args.data, args.artifacts, args.reports / "runs"))
 
 
 def _download_encoder(args: argparse.Namespace) -> None:
@@ -141,9 +171,64 @@ def _train_semantic(args: argparse.Namespace) -> None:
 
     _print_runs(
         train_semantic(
-            args.data, args.artifacts, args.reports, args.cache, MiniLMEncoder()
+            args.data,
+            args.artifacts,
+            args.reports / "runs",
+            args.cache,
+            MiniLMEncoder(),
         )
     )
+
+
+def _tune(args: argparse.Namespace) -> None:
+    from supportiq.ml.embeddings import MiniLMEncoder
+    from supportiq.ml.final import write_json
+    from supportiq.ml.selection import tune
+
+    result = tune(args.data, args.cache, MiniLMEncoder())
+    write_json(args.reports / "tuning.json", result)
+    _print_json(result)
+
+
+def _train_selected(args: argparse.Namespace) -> None:
+    from supportiq.ml.embeddings import MiniLMEncoder
+    from supportiq.ml.final import measure_all, write_json
+    from supportiq.ml.train import train_baselines, train_semantic
+
+    path = args.reports / "tuning.json"
+    if not path.is_file():
+        raise InputError(f"{path} not found; run the tune command first")
+    tuning = json.loads(path.read_text(encoding="utf-8"))
+    places = (args.data, args.artifacts, args.reports / "runs")
+    reports = train_baselines(*places, tuning["M1"]["selected"])
+    reports += train_semantic(
+        *places, args.cache, MiniLMEncoder(), tuning["M2"]["selected"]
+    )
+    _print_runs(reports)
+    run_ids = [report["run_id"] for report in reports]
+    latency = measure_all(run_ids, args.artifacts, args.data)
+    write_json(args.reports / "latency.json", latency)
+    _print_json(latency)
+
+
+def _freeze(args: argparse.Namespace) -> None:
+    from supportiq.ml.final import freeze
+
+    _print_json(freeze(args.runs, args.data, args.artifacts, args.reports, args.cache))
+
+
+def _final_test(args: argparse.Namespace) -> None:
+    from supportiq.ml.final import run_final_test
+
+    _print_json(run_final_test(args.data, args.artifacts, args.reports, args.cache))
+
+
+def _latency(args: argparse.Namespace) -> None:
+    from supportiq.ml.dataset import load_partition
+    from supportiq.ml.latency import measure_latency
+
+    texts = [example.text for example in load_partition(args.data, "validation")]
+    _print_json(measure_latency(args.bundle, texts))
 
 
 def _print_runs(reports: Sequence[dict[str, Any]]) -> None:

@@ -4,7 +4,7 @@ import json
 import platform
 import subprocess
 import time
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -16,6 +16,7 @@ from sklearn.dummy import DummyClassifier
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import Pipeline, make_pipeline
+from sklearn.utils.class_weight import compute_sample_weight
 
 from supportiq.data.split import SEED
 from supportiq.ml.bundle import (
@@ -26,13 +27,13 @@ from supportiq.ml.bundle import (
     save_bundle,
 )
 from supportiq.ml.dataset import encode_labels, load_manifest, load_partition
-from supportiq.ml.embeddings import Encoder, describe_encoder, embed, encode_checked
+from supportiq.ml.embeddings import Encoder, describe_encoder, embed
 from supportiq.ml.features import FEATURE_NAMES, FEATURES_VERSION
 from supportiq.ml.metrics import evaluate
 from supportiq.ml.templates import matches_training_template
 
 TFIDF = {"ngram_range": (1, 2), "min_df": 3, "max_features": 40_000, "sublinear_tf": True}
-LOGISTIC = {"C": 1.0, "max_iter": 1000}
+LOGISTIC = {"C": 1.0, "class_weight": None, "max_iter": 1000}
 XGBOOST = {
     "objective": "multi:softprob",
     "tree_method": "hist",
@@ -43,6 +44,8 @@ XGBOOST = {
     "colsample_bytree": 0.8,
     "n_jobs": 4,
 }
+# Choices around XGBoost itself: encoder windows per text and class weighting.
+SEMANTIC = {"n_estimators": 200, "class_weight": None, "windows": 1}
 
 # Synthetic complaints used to check that a reloaded bundle gives the same scores.
 SAMPLE_REQUESTS = (
@@ -54,17 +57,20 @@ SAMPLE_REQUESTS = (
 )
 
 
-def build_models() -> dict[str, tuple[Any, dict[str, Any]]]:
+def build_models(
+    logistic: Mapping[str, Any],
+) -> dict[str, tuple[Any, dict[str, Any]]]:
     """Return each unfitted model with the configuration to record."""
+    logistic = {**LOGISTIC, **logistic}
     return {
         "M0": (
             DummyClassifier(strategy="most_frequent"),
             {"classifier": "DummyClassifier", "strategy": "most_frequent"},
         ),
         "M1": (
-            make_pipeline(TfidfVectorizer(**TFIDF), LogisticRegression(**LOGISTIC)),
+            make_pipeline(TfidfVectorizer(**TFIDF), LogisticRegression(**logistic)),
             {"vectorizer": "TfidfVectorizer", **TFIDF}
-            | {"classifier": "LogisticRegression", **LOGISTIC},
+            | {"classifier": "LogisticRegression", **logistic},
         ),
     }
 
@@ -101,13 +107,16 @@ def load_training_data(data_dir: Path) -> TrainingData:
 
 
 def train_baselines(
-    data_dir: Path, artifacts_dir: Path, reports_dir: Path
+    data_dir: Path,
+    artifacts_dir: Path,
+    reports_dir: Path,
+    logistic: Mapping[str, Any] = LOGISTIC,
 ) -> list[dict[str, Any]]:
     """Fit M0 and M1 on training data. Save a bundle and an aggregate report for each."""
     data = load_training_data(data_dir)
     started = _timestamp()
     reports = []
-    for name, (model, config) in build_models().items():
+    for name, (model, config) in build_models(logistic).items():
         fit_seconds = _fit(model, data.train_texts, data.train_y)
         scores, predict_seconds = _score(model, data.validation_texts, data)
         report = _report(f"{name}-{started}", name, config, data, scores) | {
@@ -130,38 +139,44 @@ def train_semantic(
     reports_dir: Path,
     cache_dir: Path,
     encoder: Encoder,
+    setting: Mapping[str, Any] = SEMANTIC,
 ) -> list[dict[str, Any]]:
     """Fit XGBoost on frozen embeddings (M2) and with numeric features added (M3)."""
     import xgboost
 
     data = load_training_data(data_dir)
     clock = time.perf_counter()
-    train_vectors = embed(encoder, data.train_texts, cache_dir)
-    validation_vectors = embed(encoder, data.validation_texts, cache_dir)
+    windows = setting["windows"]
+    train_vectors = embed(encoder, data.train_texts, windows, cache_dir)
+    validation_vectors = embed(encoder, data.validation_texts, windows, cache_dir)
     embedding_seconds = round(time.perf_counter() - clock, 1)
     shared = {
         "encoder": describe_encoder(encoder),
+        "windows": windows,
         "embedding_seconds_including_cache": embedding_seconds,
         "truncated_share": {
             "train": _truncated_share(encoder, data.train_texts),
             "validation": _truncated_share(encoder, data.validation_texts),
         },
     }
-    sample_vectors = encode_checked(encoder, SAMPLE_REQUESTS)
+    sample_vectors = embed(encoder, SAMPLE_REQUESTS, windows, None)
+    parameters = {**XGBOOST, "n_estimators": setting["n_estimators"]}
+    weights = compute_sample_weight(setting["class_weight"], data.train_y)
 
     started = _timestamp()
     kinds: dict[str, InputKind] = {"M2": "embedding", "M3": "embedding+numeric"}
     reports = []
     for name, kind in kinds.items():
-        model = xgboost.XGBClassifier(**XGBOOST, random_state=SEED)
+        model = xgboost.XGBClassifier(**parameters, random_state=SEED)
         train_x = model_inputs(kind, train_vectors, data.train_texts)
         clock = time.perf_counter()
         validation_x = model_inputs(kind, validation_vectors, data.validation_texts)
         input_seconds = round(time.perf_counter() - clock, 3)
 
-        fit_seconds = _fit(model, train_x, data.train_y)
+        fit_seconds = _fit(model, train_x, data.train_y, sample_weight=weights)
         scores, predict_seconds = _score(model, validation_x, data)
-        config = {"classifier": "XGBClassifier", **XGBOOST}
+        config = {"classifier": "XGBClassifier", **parameters}
+        config["class_weight"] = setting["class_weight"]
         report = _report(f"{name}-{started}", name, config, data, scores) | {
             "input_columns": train_x.shape[1],
             "fit_seconds": fit_seconds,
@@ -184,9 +199,9 @@ def train_semantic(
     return reports
 
 
-def _fit(model: Any, inputs: Any, y: np.ndarray) -> float:
+def _fit(model: Any, inputs: Any, y: np.ndarray, **options: Any) -> float:
     clock = time.perf_counter()
-    model.fit(inputs, y)
+    model.fit(inputs, y, **options)
     return round(time.perf_counter() - clock, 1)
 
 
