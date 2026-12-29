@@ -1,10 +1,11 @@
-"""Train the baseline models and evaluate them on the validation set."""
+"""Train the candidate models and evaluate them on the validation set."""
 
 import json
 import platform
 import subprocess
 import time
 from collections.abc import Sequence
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -17,13 +18,31 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import Pipeline, make_pipeline
 
 from supportiq.data.split import SEED
-from supportiq.ml.bundle import load_bundle, predict_scores, save_bundle
+from supportiq.ml.bundle import (
+    InputKind,
+    load_bundle,
+    model_inputs,
+    predict_scores,
+    save_bundle,
+)
 from supportiq.ml.dataset import encode_labels, load_manifest, load_partition
+from supportiq.ml.embeddings import Encoder, describe_encoder, embed, encode_checked
+from supportiq.ml.features import FEATURE_NAMES, FEATURES_VERSION
 from supportiq.ml.metrics import evaluate
 from supportiq.ml.templates import matches_training_template
 
 TFIDF = {"ngram_range": (1, 2), "min_df": 3, "max_features": 40_000, "sublinear_tf": True}
 LOGISTIC = {"C": 1.0, "max_iter": 1000}
+XGBOOST = {
+    "objective": "multi:softprob",
+    "tree_method": "hist",
+    "max_depth": 5,
+    "learning_rate": 0.08,
+    "n_estimators": 200,
+    "subsample": 0.85,
+    "colsample_bytree": 0.8,
+    "n_jobs": 4,
+}
 
 # Synthetic complaints used to check that a reloaded bundle gives the same scores.
 SAMPLE_REQUESTS = (
@@ -50,60 +69,172 @@ def build_models() -> dict[str, tuple[Any, dict[str, Any]]]:
     }
 
 
-def train_baselines(
-    data_dir: Path, artifacts_dir: Path, reports_dir: Path
-) -> list[dict[str, Any]]:
-    """Fit on training data only. Save one bundle and one aggregate report per model."""
+@dataclass(frozen=True)
+class TrainingData:
+    manifest: dict[str, Any]
+    train_texts: list[str]
+    train_y: np.ndarray
+    validation_texts: list[str]
+    validation_y: np.ndarray
+    # Validation rows that do not mostly repeat training wording.
+    is_new: np.ndarray
+
+    @property
+    def labels(self) -> list[str]:
+        return self.manifest["labels"]
+
+
+def load_training_data(data_dir: Path) -> TrainingData:
     manifest = load_manifest(data_dir)
-    labels = manifest["labels"]
     train = load_partition(data_dir, "train")
     validation = load_partition(data_dir, "validation")
     train_texts = [example.text for example in train]
     validation_texts = [example.text for example in validation]
-    train_y = encode_labels(train, labels)
-    validation_y = np.array(encode_labels(validation, labels))
-    is_new = ~np.array(matches_training_template(validation_texts, train_texts))
+    return TrainingData(
+        manifest=manifest,
+        train_texts=train_texts,
+        train_y=np.array(encode_labels(train, manifest["labels"])),
+        validation_texts=validation_texts,
+        validation_y=np.array(encode_labels(validation, manifest["labels"])),
+        is_new=~np.array(matches_training_template(validation_texts, train_texts)),
+    )
 
-    started = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+
+def train_baselines(
+    data_dir: Path, artifacts_dir: Path, reports_dir: Path
+) -> list[dict[str, Any]]:
+    """Fit M0 and M1 on training data. Save a bundle and an aggregate report for each."""
+    data = load_training_data(data_dir)
+    started = _timestamp()
     reports = []
     for name, (model, config) in build_models().items():
-        clock = time.perf_counter()
-        model.fit(train_texts, train_y)
-        fit_seconds = time.perf_counter() - clock
-        scores = predict_scores(model, validation_texts, len(labels))
-
-        report = {
-            "run_id": f"{name}-{started}",
-            "model": name,
-            "config": config,
-            "seed": SEED,
-            "git_revision": _git_revision(),
-            "environment": _environment(),
-            "dataset_fingerprint": manifest["dataset_fingerprint"],
-            "train_rows": len(train),
-            "fit_seconds": round(fit_seconds, 1),
-            "evaluated_on": "validation",
-            "metrics": evaluate(validation_y, scores, labels),
-            # The same model, scored without rows that mostly repeat training wording.
-            "metrics_without_templates": evaluate(
-                validation_y[is_new], scores[is_new], labels
-            ),
+        fit_seconds = _fit(model, data.train_texts, data.train_y)
+        scores, predict_seconds = _score(model, data.validation_texts, data)
+        report = _report(f"{name}-{started}", name, config, data, scores) | {
+            "fit_seconds": fit_seconds,
+            "predict_seconds": predict_seconds,
         }
         if isinstance(model, Pipeline):
-            report |= _describe_linear(model, labels)
-
-        bundle_dir = artifacts_dir / report["run_id"]
-        metadata = {
-            "labels": labels,
-            "input": "sanitized narrative text",
-            "review_threshold": None,  # Chosen on validation in a later phase.
-            **report,
-        }
-        save_bundle(bundle_dir, model, metadata)
-        _check_reload(bundle_dir, model, len(labels))
+            report |= _describe_linear(model, data.labels)
+        directory = artifacts_dir / report["run_id"]
+        save_bundle(directory, model, _metadata(report, data, "text"))
+        _check_reload(directory, model, SAMPLE_REQUESTS, data)
         _write_json(reports_dir / f"{report['run_id']}.json", report)
         reports.append(report)
     return reports
+
+
+def train_semantic(
+    data_dir: Path,
+    artifacts_dir: Path,
+    reports_dir: Path,
+    cache_dir: Path,
+    encoder: Encoder,
+) -> list[dict[str, Any]]:
+    """Fit XGBoost on frozen embeddings (M2) and with numeric features added (M3)."""
+    import xgboost
+
+    data = load_training_data(data_dir)
+    clock = time.perf_counter()
+    train_vectors = embed(encoder, data.train_texts, cache_dir)
+    validation_vectors = embed(encoder, data.validation_texts, cache_dir)
+    embedding_seconds = round(time.perf_counter() - clock, 1)
+    shared = {
+        "encoder": describe_encoder(encoder),
+        "embedding_seconds_including_cache": embedding_seconds,
+        "truncated_share": {
+            "train": _truncated_share(encoder, data.train_texts),
+            "validation": _truncated_share(encoder, data.validation_texts),
+        },
+    }
+    sample_vectors = encode_checked(encoder, SAMPLE_REQUESTS)
+
+    started = _timestamp()
+    kinds: dict[str, InputKind] = {"M2": "embedding", "M3": "embedding+numeric"}
+    reports = []
+    for name, kind in kinds.items():
+        model = xgboost.XGBClassifier(**XGBOOST, random_state=SEED)
+        train_x = model_inputs(kind, train_vectors, data.train_texts)
+        clock = time.perf_counter()
+        validation_x = model_inputs(kind, validation_vectors, data.validation_texts)
+        input_seconds = round(time.perf_counter() - clock, 3)
+
+        fit_seconds = _fit(model, train_x, data.train_y)
+        scores, predict_seconds = _score(model, validation_x, data)
+        config = {"classifier": "XGBClassifier", **XGBOOST}
+        report = _report(f"{name}-{started}", name, config, data, scores) | {
+            "input_columns": train_x.shape[1],
+            "fit_seconds": fit_seconds,
+            # Encoding is excluded: it is the same for both models.
+            "input_seconds": input_seconds,
+            "predict_seconds": predict_seconds,
+            **shared,
+        }
+        report["environment"]["xgboost"] = xgboost.__version__
+        metadata = _metadata(report, data, kind) | {"xgboost_version": xgboost.__version__}
+        if kind == "embedding+numeric":
+            metadata["features_version"] = FEATURES_VERSION
+            metadata["feature_names"] = list(FEATURE_NAMES)
+        directory = artifacts_dir / report["run_id"]
+        save_bundle(directory, model, metadata)
+        inputs = model_inputs(kind, sample_vectors, SAMPLE_REQUESTS)
+        _check_reload(directory, model, inputs, data, encoder)
+        _write_json(reports_dir / f"{report['run_id']}.json", report)
+        reports.append(report)
+    return reports
+
+
+def _fit(model: Any, inputs: Any, y: np.ndarray) -> float:
+    clock = time.perf_counter()
+    model.fit(inputs, y)
+    return round(time.perf_counter() - clock, 1)
+
+
+def _score(model: Any, inputs: Any, data: TrainingData) -> tuple[np.ndarray, float]:
+    clock = time.perf_counter()
+    scores = predict_scores(model, inputs, len(data.labels))
+    return scores, round(time.perf_counter() - clock, 3)
+
+
+def _report(
+    run_id: str, name: str, config: dict[str, Any], data: TrainingData, scores: np.ndarray
+) -> dict[str, Any]:
+    return {
+        "run_id": run_id,
+        "model": name,
+        "config": config,
+        "seed": SEED,
+        "git_revision": _git_revision(),
+        "environment": _environment(),
+        "dataset_fingerprint": data.manifest["dataset_fingerprint"],
+        "train_rows": len(data.train_texts),
+        "evaluated_on": "validation",
+        "metrics": evaluate(data.validation_y, scores, data.labels),
+        # The same model, scored without rows that mostly repeat training wording.
+        "metrics_without_templates": evaluate(
+            data.validation_y[data.is_new], scores[data.is_new], data.labels
+        ),
+    }
+
+
+def _metadata(
+    report: dict[str, Any], data: TrainingData, kind: InputKind
+) -> dict[str, Any]:
+    return {
+        "labels": data.labels,
+        "input": kind,
+        "review_threshold": None,  # Chosen on validation in a later phase.
+        **report,
+    }
+
+
+def _truncated_share(encoder: Encoder, texts: Sequence[str]) -> float:
+    counts = np.array(encoder.count_tokens(texts))
+    return round(float((counts > encoder.max_tokens).mean()), 4)
+
+
+def _timestamp() -> str:
+    return datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
 
 
 def _describe_linear(model: Pipeline, labels: Sequence[str]) -> dict[str, Any]:
@@ -120,10 +251,17 @@ def _describe_linear(model: Pipeline, labels: Sequence[str]) -> dict[str, Any]:
     }
 
 
-def _check_reload(directory: Path, model: Any, label_count: int) -> None:
-    expected = predict_scores(model, SAMPLE_REQUESTS, label_count)
-    actual = load_bundle(directory).predict(SAMPLE_REQUESTS)
-    if not np.array_equal(expected, actual):
+def _check_reload(
+    directory: Path,
+    model: Any,
+    inputs: Any,
+    data: TrainingData,
+    encoder: Encoder | None = None,
+) -> None:
+    """Compare the fitted model with its saved copy, which starts from raw text."""
+    expected = predict_scores(model, inputs, len(data.labels))
+    actual = load_bundle(directory, encoder).predict(SAMPLE_REQUESTS)
+    if not np.allclose(expected, actual, atol=1e-6):
         raise RuntimeError(f"the reloaded bundle in {directory} gives other scores")
 
 

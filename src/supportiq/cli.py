@@ -6,6 +6,7 @@ import sys
 from collections.abc import Callable, Sequence
 from datetime import date
 from pathlib import Path
+from typing import Any
 
 from supportiq.data.prepare import prepare
 from supportiq.data.reader import InputError, read_complaints
@@ -70,15 +71,31 @@ def _build_parser() -> argparse.ArgumentParser:
         "train-baselines", help="train M0 and M1 and evaluate them on validation"
     )
     command.set_defaults(run=_train_baselines)
-    command.add_argument("--data", type=Path, default=PROCESSED)
-    command.add_argument("--artifacts", type=Path, default=Path("artifacts"))
-    command.add_argument("--reports", type=Path, default=Path("reports/runs"))
+    _add_training_arguments(command)
+
+    command = commands.add_parser(
+        "download-encoder", help="download the pinned MiniLM weights (91 MB)"
+    )
+    command.set_defaults(run=_download_encoder)
+
+    command = commands.add_parser(
+        "train-semantic", help="train M2 and M3 and evaluate them on validation"
+    )
+    command.set_defaults(run=_train_semantic)
+    _add_training_arguments(command)
+    command.add_argument("--cache", type=Path, default=Path("data/cache"))
 
     command = commands.add_parser("predict", help="rank the products for one complaint")
     command.set_defaults(run=_predict)
     command.add_argument("--bundle", type=Path, required=True, help="bundle directory")
     command.add_argument("--text", required=True)
     return parser
+
+
+def _add_training_arguments(command: argparse.ArgumentParser) -> None:
+    command.add_argument("--data", type=Path, default=PROCESSED)
+    command.add_argument("--artifacts", type=Path, default=Path("artifacts"))
+    command.add_argument("--reports", type=Path, default=Path("reports/runs"))
 
 
 def _inspect(args: argparse.Namespace) -> None:
@@ -109,8 +126,29 @@ def _eda(args: argparse.Namespace) -> None:
 def _train_baselines(args: argparse.Namespace) -> None:
     from supportiq.ml.train import train_baselines
 
+    _print_runs(train_baselines(args.data, args.artifacts, args.reports))
+
+
+def _download_encoder(args: argparse.Namespace) -> None:
+    from supportiq.ml.embeddings import download_minilm
+
+    print(download_minilm())
+
+
+def _train_semantic(args: argparse.Namespace) -> None:
+    from supportiq.ml.embeddings import MiniLMEncoder
+    from supportiq.ml.train import train_semantic
+
+    _print_runs(
+        train_semantic(
+            args.data, args.artifacts, args.reports, args.cache, MiniLMEncoder()
+        )
+    )
+
+
+def _print_runs(reports: Sequence[dict[str, Any]]) -> None:
     headline = ("macro_f1", "weighted_f1", "accuracy", "top_3_accuracy")
-    for report in train_baselines(args.data, args.artifacts, args.reports):
+    for report in reports:
         print(f"{report['run_id']} on validation, fitted in {report['fit_seconds']} s")
         for key in ("metrics", "metrics_without_templates"):
             metrics = report[key]

@@ -7,7 +7,8 @@ If the Read tool cannot open the PDF, use `pdftotext -layout` from Git Bash.
 
 ## Working agreement
 
-- Implement one phase per instruction, then stop and wait for the user's approval ("dalje").
+- Finish one phase at a time, then continue with the next one without waiting, unless a
+  decision or approval from the user is needed. (This replaces the brief's stop rule.)
 - Test everything before moving on. Never claim a test or result that was not run.
 - Explain ML concepts and decisions to the user in Serbian (Latin script). The goal is
   understanding, not just working code. Include one interview question per phase.
