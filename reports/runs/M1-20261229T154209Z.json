@@ -1,0 +1,333 @@
+{
+  "run_id": "M1-20261229T154209Z",
+  "model": "M1",
+  "config": {
+    "vectorizer": "TfidfVectorizer",
+    "ngram_range": [
+      1,
+      2
+    ],
+    "min_df": 3,
+    "max_features": 40000,
+    "sublinear_tf": true,
+    "classifier": "LogisticRegression",
+    "C": 10.0,
+    "class_weight": "balanced",
+    "max_iter": 1000
+  },
+  "seed": 42,
+  "git_revision": "0112a8c21560",
+  "environment": {
+    "python": "3.11.6",
+    "numpy": "2.4.6",
+    "scikit-learn": "1.9.1",
+    "platform": "Windows"
+  },
+  "dataset_fingerprint": "145aff415bb2b9e45df7956711d31509580f600057600740fe29e893e3ade0c6",
+  "train_rows": 20000,
+  "evaluated_on": "validation",
+  "metrics": {
+    "rows": 5000,
+    "macro_f1": 0.7784,
+    "weighted_f1": 0.845,
+    "accuracy": 0.846,
+    "top_3_accuracy": 0.9882,
+    "per_label": {
+      "Credit reporting or other personal consumer reports": {
+        "precision": 0.9059,
+        "recall": 0.9233,
+        "f1": 0.9145,
+        "support": 2856
+      },
+      "Debt collection": {
+        "precision": 0.793,
+        "recall": 0.754,
+        "f1": 0.773,
+        "support": 935
+      },
+      "Checking or savings account": {
+        "precision": 0.7466,
+        "recall": 0.7917,
+        "f1": 0.7685,
+        "support": 480
+      },
+      "Money transfer, virtual currency, or money service": {
+        "precision": 0.7577,
+        "recall": 0.7011,
+        "f1": 0.7283,
+        "support": 281
+      },
+      "Credit card": {
+        "precision": 0.7216,
+        "recall": 0.6942,
+        "f1": 0.7076,
+        "support": 448
+      }
+    },
+    "zero_support_labels": [],
+    "confusion_matrix": [
+      [
+        2637,
+        151,
+        9,
+        3,
+        56
+      ],
+      [
+        198,
+        705,
+        11,
+        3,
+        18
+      ],
+      [
+        7,
+        5,
+        380,
+        50,
+        38
+      ],
+      [
+        2,
+        4,
+        70,
+        197,
+        8
+      ],
+      [
+        67,
+        24,
+        39,
+        7,
+        311
+      ]
+    ],
+    "confusion_matrix_by_row": [
+      [
+        0.9233,
+        0.0529,
+        0.0032,
+        0.0011,
+        0.0196
+      ],
+      [
+        0.2118,
+        0.754,
+        0.0118,
+        0.0032,
+        0.0193
+      ],
+      [
+        0.0146,
+        0.0104,
+        0.7917,
+        0.1042,
+        0.0792
+      ],
+      [
+        0.0071,
+        0.0142,
+        0.2491,
+        0.7011,
+        0.0285
+      ],
+      [
+        0.1496,
+        0.0536,
+        0.0871,
+        0.0156,
+        0.6942
+      ]
+    ]
+  },
+  "metrics_without_templates": {
+    "rows": 4307,
+    "macro_f1": 0.7696,
+    "weighted_f1": 0.8225,
+    "accuracy": 0.8235,
+    "top_3_accuracy": 0.9863,
+    "per_label": {
+      "Credit reporting or other personal consumer reports": {
+        "precision": 0.8814,
+        "recall": 0.9033,
+        "f1": 0.8923,
+        "support": 2214
+      },
+      "Debt collection": {
+        "precision": 0.7907,
+        "recall": 0.7506,
+        "f1": 0.7701,
+        "support": 906
+      },
+      "Checking or savings account": {
+        "precision": 0.7446,
+        "recall": 0.7899,
+        "f1": 0.7666,
+        "support": 476
+      },
+      "Money transfer, virtual currency, or money service": {
+        "precision": 0.7407,
+        "recall": 0.6818,
+        "f1": 0.7101,
+        "support": 264
+      },
+      "Credit card": {
+        "precision": 0.7233,
+        "recall": 0.6957,
+        "f1": 0.7092,
+        "support": 447
+      }
+    },
+    "zero_support_labels": [],
+    "confusion_matrix": [
+      [
+        2000,
+        147,
+        9,
+        3,
+        55
+      ],
+      [
+        194,
+        680,
+        11,
+        3,
+        18
+      ],
+      [
+        7,
+        5,
+        376,
+        50,
+        38
+      ],
+      [
+        2,
+        4,
+        70,
+        180,
+        8
+      ],
+      [
+        66,
+        24,
+        39,
+        7,
+        311
+      ]
+    ],
+    "confusion_matrix_by_row": [
+      [
+        0.9033,
+        0.0664,
+        0.0041,
+        0.0014,
+        0.0248
+      ],
+      [
+        0.2141,
+        0.7506,
+        0.0121,
+        0.0033,
+        0.0199
+      ],
+      [
+        0.0147,
+        0.0105,
+        0.7899,
+        0.105,
+        0.0798
+      ],
+      [
+        0.0076,
+        0.0152,
+        0.2652,
+        0.6818,
+        0.0303
+      ],
+      [
+        0.1477,
+        0.0537,
+        0.0872,
+        0.0157,
+        0.6957
+      ]
+    ]
+  },
+  "fit_seconds": 15.0,
+  "predict_seconds": 1.232,
+  "feature_count": 40000,
+  "converged": true,
+  "top_terms": {
+    "Credit reporting or other personal consumer reports": [
+      "experian",
+      "transunion",
+      "credit",
+      "equifax",
+      "inquiries",
+      "my credit",
+      "loan",
+      "report",
+      "score",
+      "credit report",
+      "redacted",
+      "late"
+    ],
+    "Debt collection": [
+      "debt",
+      "collection",
+      "collections",
+      "owe",
+      "llc",
+      "my credit",
+      "associates",
+      "company",
+      "bill",
+      "property",
+      "lease",
+      "lvnv"
+    ],
+    "Checking or savings account": [
+      "bank",
+      "deposit",
+      "checking",
+      "overdraft",
+      "funds",
+      "debit",
+      "my account",
+      "savings",
+      "chime",
+      "chase",
+      "banking",
+      "direct deposit"
+    ],
+    "Money transfer, virtual currency, or money service": [
+      "zelle",
+      "cashapp",
+      "money",
+      "paypal",
+      "cash",
+      "app",
+      "coinbase",
+      "transaction",
+      "wire",
+      "funds",
+      "transfer",
+      "cash app"
+    ],
+    "Credit card": [
+      "card",
+      "credit card",
+      "american express",
+      "citi",
+      "the card",
+      "synchrony",
+      "american",
+      "merchant",
+      "interest",
+      "rewards",
+      "capital one",
+      "discover"
+    ]
+  }
+}

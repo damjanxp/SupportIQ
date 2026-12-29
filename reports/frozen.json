@@ -1,0 +1,100 @@
+{
+  "dataset_fingerprint": "145aff415bb2b9e45df7956711d31509580f600057600740fe29e893e3ade0c6",
+  "candidates": {
+    "M0": {
+      "run_id": "M0-20261229T154209Z",
+      "model_sha256": "69e08b6e2e8e012b4cd38fb07085a832519eaa648f4a645e56f09b501c81d8c8",
+      "validation_macro_f1": 0.1454
+    },
+    "M1": {
+      "run_id": "M1-20261229T154209Z",
+      "model_sha256": "71cb6f7b4ae538037f9dc2aaff115fef5efe4a0bb8f45ed4d6feaa91a0897ff8",
+      "validation_macro_f1": 0.7784
+    },
+    "M2": {
+      "run_id": "M2-20261229T154322Z",
+      "model_sha256": "0aaf2fd00c020bbae256e1a560a71125a78a7be9c25b25103f89d82294af5e3f",
+      "validation_macro_f1": 0.7598
+    },
+    "M3": {
+      "run_id": "M3-20261229T154322Z",
+      "model_sha256": "61dc1da495bb33eb98833fa2f7bf493cd57216c65c33b9d4cad00cc174fd089e",
+      "validation_macro_f1": 0.7562
+    }
+  },
+  "champion": "M1",
+  "champion_rule": "simplest of M1, M2, M3 within 0.01 of the best validation macro F1",
+  "review": {
+    "target_accuracy": 0.9,
+    "minimum_accepted": 100,
+    "sweep": [
+      {
+        "threshold": 0.4,
+        "accepted": 4928,
+        "review_rate": 0.0144,
+        "accepted_accuracy": 0.8537
+      },
+      {
+        "threshold": 0.45,
+        "accepted": 4858,
+        "review_rate": 0.0284,
+        "accepted_accuracy": 0.8594
+      },
+      {
+        "threshold": 0.5,
+        "accepted": 4739,
+        "review_rate": 0.0522,
+        "accepted_accuracy": 0.8677
+      },
+      {
+        "threshold": 0.55,
+        "accepted": 4573,
+        "review_rate": 0.0854,
+        "accepted_accuracy": 0.8773
+      },
+      {
+        "threshold": 0.6,
+        "accepted": 4408,
+        "review_rate": 0.1184,
+        "accepted_accuracy": 0.8888
+      },
+      {
+        "threshold": 0.65,
+        "accepted": 4216,
+        "review_rate": 0.1568,
+        "accepted_accuracy": 0.9013
+      },
+      {
+        "threshold": 0.7,
+        "accepted": 4031,
+        "review_rate": 0.1938,
+        "accepted_accuracy": 0.9109
+      },
+      {
+        "threshold": 0.75,
+        "accepted": 3842,
+        "review_rate": 0.2316,
+        "accepted_accuracy": 0.9191
+      },
+      {
+        "threshold": 0.8,
+        "accepted": 3608,
+        "review_rate": 0.2784,
+        "accepted_accuracy": 0.9277
+      },
+      {
+        "threshold": 0.85,
+        "accepted": 3336,
+        "review_rate": 0.3328,
+        "accepted_accuracy": 0.9362
+      },
+      {
+        "threshold": 0.9,
+        "accepted": 2930,
+        "review_rate": 0.414,
+        "accepted_accuracy": 0.9478
+      }
+    ],
+    "selected": 0.65
+  }
+}

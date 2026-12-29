@@ -1,42 +1,93 @@
 # Experiments
 
-All scores are on the **validation** set (September and October 2025, 5,000 rows). The
-test set is sealed and has not been evaluated. Data: `docs/data.md`. Full metrics are in
-`reports/runs/`.
+Data and split: `docs/data.md`. Full metrics for every run: `reports/runs/`. Unless a
+section says otherwise, scores are on the **validation** set (5,000 rows from September
+and October 2025).
 
 "New wording" excludes the 693 validation rows in which at least 80% of the 8-word
 phrases also occur in training. It shows how much shared templates help a model.
 
+## Rules fixed before the test
+
+1. **Headline metric:** macro F1 over the five labels.
+2. **Champion:** the highest validation macro F1 among M1 to M3. Within 0.01 of the best,
+   the simplest candidate wins.
+3. **Review flag:** sweep thresholds on the top score from 0.40 to 0.90 in steps of 0.05.
+   Choose the highest coverage with at least 90% accuracy on accepted rows and at least
+   100 accepted rows. If none qualifies, every result needs review.
+4. **Test set:** all frozen candidates are evaluated once. Nothing is changed afterwards.
+   The code refuses a second run.
+
+## Validation results
+
 | Run | Model | Macro F1 | Accuracy | Top-3 accuracy | Macro F1, new wording |
 |---|---|---:|---:|---:|---:|
 | `M0-20261229T134056Z` | Majority class | 0.1454 | 0.5712 | 0.8542 | 0.1358 |
-| `M1-20261229T134056Z` | TF-IDF + logistic regression | 0.7589 | 0.8344 | 0.9884 | 0.7490 |
+| `M1-20261229T134056Z` | TF-IDF + logistic regression, starting settings | 0.7589 | 0.8344 | 0.9884 | 0.7490 |
+| `M2-20261229T143453Z` | MiniLM + XGBoost, starting settings | 0.7301 | 0.8122 | 0.9886 | 0.7212 |
+| `M3-20261229T143453Z` | M2 + six numeric features, starting settings | 0.7304 | 0.8136 | 0.9874 | 0.7211 |
+| `M1-20261229T154209Z` | M1, tuned | **0.7784** | 0.8460 | 0.9882 | 0.7696 |
+| `M2-20261229T154322Z` | M2, tuned | 0.7598 | 0.8300 | 0.9884 | 0.7517 |
+| `M3-20261229T154322Z` | M3, tuned | 0.7562 | 0.8282 | 0.9890 | 0.7483 |
 
-## M0: majority class
+`M0-20261229T154209Z` repeats M0 for the frozen set, with the same result.
 
-Always predicts credit reporting. It is a sanity check: 57% accuracy without reading the
-complaint, but a macro F1 of only 0.15.
+## Tuning
 
-## M1: TF-IDF and logistic regression
+All settings tried are in `reports/tuning.json`.
 
-Configuration from the brief: word unigrams and bigrams, `min_df=3`, at most 40,000
-features, sublinear term frequency, `C=1`. It converged after 6.8 s of fitting on a
-laptop CPU. Retraining gave identical metrics.
+- **M1** (6 settings): `C` of 1, 3 and 10, with and without balanced class weights. The
+  best was `C=10` with balanced weights. It lies at the edge of the grid, so a larger `C`
+  might gain a little more. The last step gained 0.003.
+- **M2** (8 settings): 200 and 500 rounds, with and without balanced weights, one or four
+  encoder windows. The best was 500 rounds, balanced, one window. More rounds might also
+  help further.
+- **Class weights** gave the largest gain: 0.012 for M1 and 0.02 for M2 with one window.
+- **Truncation:** MiniLM reads 256 tokens and cuts 37.0% of training and 42.2% of
+  validation texts. Averaging up to four windows did not help: 0.749 against 0.760 for the
+  best single-window setting. A simple average may dilute the main topic.
+- **Numeric features (M3)** changed macro F1 by +0.0003 with starting settings and by
+  -0.0036 after tuning. They add no value and will not be served.
 
-| Label | Precision | Recall | F1 | Support |
-|---|---:|---:|---:|---:|
-| Credit reporting or other personal consumer reports | 0.85 | 0.97 | 0.90 | 2,856 |
-| Debt collection | 0.87 | 0.62 | 0.73 | 935 |
-| Checking or savings account | 0.75 | 0.79 | 0.77 | 480 |
-| Money transfer, virtual currency, or money service | 0.81 | 0.63 | 0.71 | 281 |
-| Credit card | 0.80 | 0.60 | 0.68 | 448 |
+## Speed
 
-- The largest confusion is debt collection predicted as credit reporting: 332 of 935.
-  The second largest is credit card predicted as credit reporting: 121 of 448.
-- Money transfer is predicted as checking or savings in 79 of 281 cases.
-- Shared templates have a small effect: macro F1 drops by 0.01 without them.
-- The vocabulary limit of 40,000 was reached, so rarer terms were dropped.
+Single requests on a laptop CPU (12 logical processors), 20 warm-up and 200 timed
+validation texts, from raw text to scores. Encoding is included. Full numbers:
+`reports/latency.json`.
 
-Not tried yet: class weights, other values of `C` and a larger vocabulary. M1 should get
-a small validation search before the champion is chosen, so that the comparison with
-XGBoost is fair.
+| Model | Median | 95th percentile | Peak memory |
+|---|---:|---:|---:|
+| M1 | 3.3 ms | 4.9 ms | 149 MB |
+| M2 | 208 ms | 273 ms | 713 MB |
+| M3 | 199 ms | 260 ms | 712 MB |
+
+M2 and M3 took between 23 and 75 seconds to load in two measurements, against about one
+second for M1. The laptop was not isolated from other work, so treat these as
+approximate.
+
+## Decision
+
+**M1 is the champion.** It has the best validation macro F1, needs no neural encoder and
+is about 60 times faster than M2. The review threshold is **0.65**: on validation, 84.3%
+of complaints are accepted with 90.1% accuracy and 15.7% go to review.
+
+## Error review
+
+The opening 55 words of 24 validation mistakes of `M1-20261229T134056Z` were read, drawn
+at random within the most frequent confusion pairs. Causes are one reader's judgment.
+
+| Likely cause | Cases | Typical pattern (paraphrased) |
+|---|---:|---|
+| Ambiguous product | 16 | A dispute about a credit report entry, filed under debt collection |
+| Mixed complaint | 4 | A debt collector's entry on a credit report |
+| Missing information | 3 | Names no product, or the provider name is masked |
+| Model error | 1 | A disputed purchase from a bank account, read as a card problem |
+
+- The largest confusion is debt collection predicted as credit reporting (332 of 935).
+  The correct label was the second choice in 96% of these cases, so showing the top three
+  products helps an agent.
+- Apps such as payment services with bank-like accounts blur the line between bank
+  accounts and money transfers.
+- **Possible fixes:** let agents see both products for mixed complaints, or merge labels
+  that consumers do not separate reliably. More model complexity is unlikely to resolve
+  labels that contradict the text.
