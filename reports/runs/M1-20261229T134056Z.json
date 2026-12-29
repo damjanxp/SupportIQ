@@ -1,0 +1,331 @@
+{
+  "run_id": "M1-20261229T134056Z",
+  "model": "M1",
+  "config": {
+    "vectorizer": "TfidfVectorizer",
+    "ngram_range": [
+      1,
+      2
+    ],
+    "min_df": 3,
+    "max_features": 40000,
+    "sublinear_tf": true,
+    "classifier": "LogisticRegression",
+    "C": 1.0,
+    "max_iter": 1000
+  },
+  "seed": 42,
+  "git_revision": "65ccfbf9b5d2",
+  "environment": {
+    "python": "3.11.6",
+    "numpy": "2.4.6",
+    "scikit-learn": "1.9.1",
+    "platform": "Windows"
+  },
+  "dataset_fingerprint": "145aff415bb2b9e45df7956711d31509580f600057600740fe29e893e3ade0c6",
+  "train_rows": 20000,
+  "fit_seconds": 6.8,
+  "evaluated_on": "validation",
+  "metrics": {
+    "rows": 5000,
+    "macro_f1": 0.7589,
+    "weighted_f1": 0.8265,
+    "accuracy": 0.8344,
+    "top_3_accuracy": 0.9884,
+    "per_label": {
+      "Credit reporting or other personal consumer reports": {
+        "precision": 0.8462,
+        "recall": 0.9667,
+        "f1": 0.9024,
+        "support": 2856
+      },
+      "Debt collection": {
+        "precision": 0.8665,
+        "recall": 0.6246,
+        "f1": 0.7259,
+        "support": 935
+      },
+      "Checking or savings account": {
+        "precision": 0.75,
+        "recall": 0.7937,
+        "f1": 0.7713,
+        "support": 480
+      },
+      "Money transfer, virtual currency, or money service": {
+        "precision": 0.8091,
+        "recall": 0.6335,
+        "f1": 0.7106,
+        "support": 281
+      },
+      "Credit card": {
+        "precision": 0.8,
+        "recall": 0.5982,
+        "f1": 0.6845,
+        "support": 448
+      }
+    },
+    "zero_support_labels": [],
+    "confusion_matrix": [
+      [
+        2761,
+        67,
+        5,
+        0,
+        23
+      ],
+      [
+        332,
+        584,
+        7,
+        2,
+        10
+      ],
+      [
+        35,
+        2,
+        381,
+        35,
+        27
+      ],
+      [
+        14,
+        3,
+        79,
+        178,
+        7
+      ],
+      [
+        121,
+        18,
+        36,
+        5,
+        268
+      ]
+    ],
+    "confusion_matrix_by_row": [
+      [
+        0.9667,
+        0.0235,
+        0.0018,
+        0.0,
+        0.0081
+      ],
+      [
+        0.3551,
+        0.6246,
+        0.0075,
+        0.0021,
+        0.0107
+      ],
+      [
+        0.0729,
+        0.0042,
+        0.7937,
+        0.0729,
+        0.0563
+      ],
+      [
+        0.0498,
+        0.0107,
+        0.2811,
+        0.6335,
+        0.0249
+      ],
+      [
+        0.2701,
+        0.0402,
+        0.0804,
+        0.0112,
+        0.5982
+      ]
+    ]
+  },
+  "metrics_without_templates": {
+    "rows": 4307,
+    "macro_f1": 0.749,
+    "weighted_f1": 0.8019,
+    "accuracy": 0.8101,
+    "top_3_accuracy": 0.9865,
+    "per_label": {
+      "Credit reporting or other personal consumer reports": {
+        "precision": 0.8109,
+        "recall": 0.9584,
+        "f1": 0.8785,
+        "support": 2214
+      },
+      "Debt collection": {
+        "precision": 0.8657,
+        "recall": 0.6192,
+        "f1": 0.722,
+        "support": 906
+      },
+      "Checking or savings account": {
+        "precision": 0.748,
+        "recall": 0.792,
+        "f1": 0.7694,
+        "support": 476
+      },
+      "Money transfer, virtual currency, or money service": {
+        "precision": 0.7931,
+        "recall": 0.6098,
+        "f1": 0.6895,
+        "support": 264
+      },
+      "Credit card": {
+        "precision": 0.8,
+        "recall": 0.5996,
+        "f1": 0.6854,
+        "support": 447
+      }
+    },
+    "zero_support_labels": [],
+    "confusion_matrix": [
+      [
+        2122,
+        64,
+        5,
+        0,
+        23
+      ],
+      [
+        326,
+        561,
+        7,
+        2,
+        10
+      ],
+      [
+        35,
+        2,
+        377,
+        35,
+        27
+      ],
+      [
+        14,
+        3,
+        79,
+        161,
+        7
+      ],
+      [
+        120,
+        18,
+        36,
+        5,
+        268
+      ]
+    ],
+    "confusion_matrix_by_row": [
+      [
+        0.9584,
+        0.0289,
+        0.0023,
+        0.0,
+        0.0104
+      ],
+      [
+        0.3598,
+        0.6192,
+        0.0077,
+        0.0022,
+        0.011
+      ],
+      [
+        0.0735,
+        0.0042,
+        0.792,
+        0.0735,
+        0.0567
+      ],
+      [
+        0.053,
+        0.0114,
+        0.2992,
+        0.6098,
+        0.0265
+      ],
+      [
+        0.2685,
+        0.0403,
+        0.0805,
+        0.0112,
+        0.5996
+      ]
+    ]
+  },
+  "feature_count": 40000,
+  "converged": true,
+  "top_terms": {
+    "Credit reporting or other personal consumer reports": [
+      "experian",
+      "credit",
+      "equifax",
+      "transunion",
+      "report",
+      "my credit",
+      "inquiries",
+      "credit report",
+      "loan",
+      "reporting",
+      "information",
+      "late"
+    ],
+    "Debt collection": [
+      "debt",
+      "collection",
+      "owe",
+      "collections",
+      "company",
+      "llc",
+      "the debt",
+      "my credit",
+      "bill",
+      "this account",
+      "collector",
+      "associates"
+    ],
+    "Checking or savings account": [
+      "bank",
+      "deposit",
+      "funds",
+      "my account",
+      "checking",
+      "overdraft",
+      "savings",
+      "money",
+      "check",
+      "the bank",
+      "debit",
+      "chime"
+    ],
+    "Money transfer, virtual currency, or money service": [
+      "zelle",
+      "money",
+      "app",
+      "cash",
+      "cashapp",
+      "paypal",
+      "cash app",
+      "funds",
+      "transaction",
+      "transfer",
+      "coinbase",
+      "transactions"
+    ],
+    "Credit card": [
+      "card",
+      "credit card",
+      "the card",
+      "interest",
+      "american express",
+      "charges",
+      "american",
+      "merchant",
+      "capital one",
+      "synchrony",
+      "citi",
+      "charge"
+    ]
+  }
+}

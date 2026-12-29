@@ -3,9 +3,11 @@
 SupportIQ will suggest a product queue for an English-language customer complaint,
 comparing a TF-IDF baseline with MiniLM embeddings and XGBoost.
 
-**Current state:** Phase 1 complete. The repository contains a data validator and a
-pipeline that builds a time-based train, validation and test split from public 2025
-complaints. No model has been trained and there are no model results yet.
+**Current state:** Phase 2 complete. The repository contains a time-based dataset built
+from public 2025 complaints and two baseline models. On validation, TF-IDF with logistic
+regression reaches a macro F1 of 0.76, against 0.15 for always predicting the most common
+product. The test set has not been used. See [experiments](docs/experiments.md) and the
+[data analysis](reports/eda/README.md).
 
 ## Setup (Windows PowerShell)
 
@@ -13,13 +15,13 @@ Requires Python 3.11 or newer. Run from the repository root:
 
 ```powershell
 py -3.11 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install "setuptools>=70.1"
+.\.venv\Scripts\python.exe -m pip install "setuptools>=70.1" -r requirements.lock
 .\.venv\Scripts\python.exe -m pip install -e . --no-build-isolation
 ```
 
-The second command needs internet access once: the setuptools bundled with
-Python 3.11 cannot build an editable install without the extra `wheel` package.
-The project itself has no dependencies.
+The second command needs internet access. It installs the exact dependency versions used
+for the recorded results, and a newer setuptools because the one bundled with Python 3.11
+cannot build an editable install without the extra `wheel` package.
 
 ## Inspect a CSV
 
@@ -54,19 +56,26 @@ Save the CFPB archive files listed in [docs/data.md](docs/data.md) to `data/raw/
 This writes the partitions and a manifest to `data/processed/`. The same document
 describes redaction, deduplication and the split.
 
+## Analyze, train and predict
+
+```powershell
+.\.venv\Scripts\python.exe -m supportiq eda
+.\.venv\Scripts\python.exe -m supportiq train-baselines
+.\.venv\Scripts\python.exe -m supportiq predict --bundle artifacts/<run id> --text "My card was charged twice."
+```
+
+`train-baselines` prints the run IDs. Each run saves a model bundle to the git-ignored
+`artifacts/` folder and an aggregate report to `reports/runs/`. Load only bundles created
+on your own machine, because the model format can run code. Scores are model outputs, not
+guarantees.
+
 ## Tests
 
 ```powershell
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
-Without installing the package (works offline):
-
-```powershell
-$env:PYTHONPATH = "src"
-python -m unittest discover -s tests -v
-Remove-Item Env:PYTHONPATH
-```
+The tests use synthetic data and need no internet access.
 
 ## Data
 

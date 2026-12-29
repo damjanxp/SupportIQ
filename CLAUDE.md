@@ -35,7 +35,12 @@ Setup is in `README.md`.
 - `src/supportiq/data/split.py`: frozen partitions, label scope and sampling
 - `src/supportiq/data/prepare.py`: builds the partitions and the manifest
 - `docs/data.md`: data source and evaluation protocol
+- `src/supportiq/ml/dataset.py`: loads verified partitions and keeps the test set sealed
+- `src/supportiq/ml/train.py`: baseline configurations, training and run reports
+- `src/supportiq/ml/metrics.py`, `templates.py`, `bundle.py`, `eda.py`: evaluation,
+  near-duplicate detection, saved models and the EDA report
 - `src/supportiq/cli.py`: command-line interface
+- `docs/experiments.md`: every run with its results. `reports/`: generated output
 - `tests/`: unittest suite, with a synthetic fixture in `tests/fixtures/`
 - `data/`, `artifacts/`: git-ignored local data and models, created when needed
 
@@ -48,4 +53,5 @@ Add folders and dependencies only in the phase that needs them.
 - Split by date. Fit everything on training data only, and select on validation.
   Open the test set once, after the configuration is frozen.
 - Never commit or log real complaint text, embeddings or model binaries.
+- Commit code before a recorded training run, so its report names a clean revision.
 - Default tests must run offline on synthetic data.
