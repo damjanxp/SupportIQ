@@ -1,0 +1,14 @@
+Complaint ID,Date received,Consumer complaint narrative,Product
+0001001,01/14/2025,"My credit card statement shows the same $249 charge twice on December 12. The merchant says it only charged me once. Can somebody check?",Credit card
+0001002,01/29/2025,"A collector keeps calling about a $610 debt that I do not owe, and they will not send proof.",Debt collection
+0001003,2025-02-11,"The bank closed my checking account.
+I still have not received the remaining $85.",Checking or savings account
+0001004,02/27/2025,   ,Credit card
+0001005,03/08/2025,"My mortgage payment was not applied, although the transfer cleared on March 1.",Mortgage
+0001001,03/19/2025,"This synthetic row reuses an earlier ID on purpose.",Debt collection
+0001006,2025-04-02,"The card issuer wrote ""request denied"" but gave no reason for refusing my dispute.",Credit card
+0001007,13/45/2025,"This synthetic row has an impossible date on purpose.",Mortgage
+0001008,05/16/2025,"I was charged a $35 overdraft fee even though my balance was never negative.",Checking or savings account
+0001009,06/21/2025,"An agency reported a paid medical bill as unpaid.",Debt collection
+0001010,2025-07-07,"My annual card fee was not refunded after I cancelled within the trial period.",Credit card
+0001011,08/30/2025,"The escrow amount doubled and nobody can explain the calculation.",Mortgage

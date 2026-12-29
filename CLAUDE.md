@@ -1,0 +1,46 @@
+# SupportIQ
+
+Complaint routing with NLP and XGBoost. The full specification is
+`docs/SupportIQ_Claude_Code.pdf` (local only, git-ignored). Page 2 is the execution contract and page 13 lists
+the phases. Read `STATUS.md` first, then only the relevant pages of the brief.
+If the Read tool cannot open the PDF, use `pdftotext -layout` from Git Bash.
+
+## Working agreement
+
+- Implement one phase per instruction, then stop and wait for the user's approval ("dalje").
+- Test everything before moving on. Never claim a test or result that was not run.
+- Explain ML concepts and decisions to the user in Serbian (Latin script). The goal is
+  understanding, not just working code. Include one interview question per phase.
+- Keep all code, comments and documentation in English.
+- At the end of a phase, update `STATUS.md` with results, blockers and the next command.
+- Ask before downloading datasets or model weights, uploading data or using paid services.
+- The GitHub repository is public. Before each commit, check the staged diff for personal
+  details, real complaint text, credentials and local paths. Commit with the GitHub
+  noreply address that is set in the local git config.
+- Do not push without approval, deploy or change global Python settings.
+
+## Commands (PowerShell, repository root)
+
+    .\.venv\Scripts\python.exe -m supportiq inspect --input tests/fixtures/complaints.csv
+    .\.venv\Scripts\python.exe -m unittest discover -s tests -v
+
+Setup is in `README.md`.
+
+## Structure
+
+- `src/supportiq/data/reader.py`: streaming CSV reader and row validation
+- `src/supportiq/data/report.py`: aggregate quality report
+- `src/supportiq/cli.py`: command-line interface
+- `tests/`: unittest suite, with a synthetic fixture in `tests/fixtures/`
+- `data/`, `artifacts/`: git-ignored local data and models, created when needed
+
+Add folders and dependencies only in the phase that needs them.
+
+## Rules that protect the results
+
+- The narrative is the only model input. `Product` is the target. Never use other
+  complaint columns as features.
+- Split by date. Fit everything on training data only, and select on validation.
+  Open the test set once, after the configuration is frozen.
+- Never commit or log real complaint text, embeddings or model binaries.
+- Default tests must run offline on synthetic data.

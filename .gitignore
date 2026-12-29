@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+build/
+dist/
+
+# Local data and trained artifacts: never commit.
+# Anchored with a leading slash so src/supportiq/data stays tracked.
+/data/
+/artifacts/
+
+# Credentials and logs
+.env
+*.log
+
+# The original brief contains personal details and stays on the local machine.
+/docs/SupportIQ_Claude_Code.pdf
