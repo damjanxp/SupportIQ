@@ -25,7 +25,7 @@ class FinalTestTests(unittest.TestCase):
             runs += train_semantic(data, models, reports, cache, StubEncoder())
             ids = [run["run_id"] for run in runs]
 
-            with self.assertRaisesRegex(FreezeError, "freeze the choices"):
+            with self.assertRaisesRegex(FreezeError, "run the freeze command"):
                 run_final_test(*places, StubEncoder())
             with self.assertRaisesRegex(FreezeError, "exactly one run"):
                 freeze(ids[:3], *places, StubEncoder())

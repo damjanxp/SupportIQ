@@ -4,13 +4,14 @@ import json
 import subprocess
 import sys
 from collections.abc import Sequence
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 
 from supportiq.errors import SupportIQError
-from supportiq.ml.bundle import load_bundle
+from supportiq.ml.bundle import Bundle, load_bundle
 from supportiq.ml.dataset import encode_labels, load_manifest, load_partition
 from supportiq.ml.embeddings import Encoder
 from supportiq.ml.metrics import evaluate
@@ -27,7 +28,37 @@ FINAL_NAME = "final_test.json"
 
 
 class FreezeError(SupportIQError):
-    """The final evaluation is not allowed in the current state."""
+    """The frozen choices are missing, changed or already used."""
+
+
+@dataclass(frozen=True)
+class Champion:
+    bundle: Bundle
+    threshold: float | None
+
+    def needs_review(self, top_score: float) -> bool:
+        return self.threshold is None or top_score < self.threshold
+
+
+def load_champion(artifacts_dir: Path, reports_dir: Path) -> Champion:
+    """Load the frozen champion and check that its files did not change."""
+    frozen = _read_frozen(reports_dir)
+    candidate = frozen["candidates"][frozen["champion"]]
+    bundle = load_bundle(artifacts_dir / candidate["run_id"])
+    _check_unchanged(bundle, candidate)
+    return Champion(bundle, frozen["review"]["selected"])
+
+
+def _read_frozen(reports_dir: Path) -> dict[str, Any]:
+    path = reports_dir / FROZEN_NAME
+    if not path.is_file():
+        raise FreezeError(f"{path} not found; run the freeze command first")
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _check_unchanged(bundle: Bundle, candidate: dict[str, Any]) -> None:
+    if bundle.metadata["model_sha256"] != candidate["model_sha256"]:
+        raise FreezeError(f"{candidate['run_id']} changed after the freeze")
 
 
 def freeze(
@@ -89,17 +120,13 @@ def run_final_test(
     path = reports_dir / FINAL_NAME
     if path.exists():
         raise FreezeError(f"{path} exists: the test set may be used only once")
-    try:
-        frozen = json.loads((reports_dir / FROZEN_NAME).read_text(encoding="utf-8"))
-    except FileNotFoundError as error:
-        raise FreezeError("freeze the choices before opening the test set") from error
+    frozen = _read_frozen(reports_dir)
     if load_manifest(data_dir)["dataset_fingerprint"] != frozen["dataset_fingerprint"]:
         raise FreezeError("the dataset changed after the freeze")
     bundles = {}
     for name, candidate in frozen["candidates"].items():
         bundles[name] = load_bundle(artifacts_dir / candidate["run_id"], encoder)
-        if bundles[name].metadata["model_sha256"] != candidate["model_sha256"]:
-            raise FreezeError(f"{name} changed after the freeze")
+        _check_unchanged(bundles[name], candidate)
 
     # Everything that can fail without the test set has been checked by now.
     test = load_partition(data_dir, "test", unseal_test=True)

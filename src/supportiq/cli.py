@@ -114,6 +114,10 @@ def _build_parser() -> argparse.ArgumentParser:
     command.add_argument("--bundle", type=Path, required=True)
     command.add_argument("--data", type=Path, default=PROCESSED)
 
+    command = commands.add_parser("serve", help="run the API on this computer")
+    command.set_defaults(run=_serve)
+    command.add_argument("--port", type=int, default=8000)
+
     command = commands.add_parser("predict", help="rank the products for one complaint")
     command.set_defaults(run=_predict)
     command.add_argument("--bundle", type=Path, required=True, help="bundle directory")
@@ -239,6 +243,18 @@ def _print_runs(reports: Sequence[dict[str, Any]]) -> None:
             metrics = report[key]
             values = "  ".join(f"{name} {metrics[name]:.4f}" for name in headline)
             print(f"  {key} ({metrics['rows']} rows): {values}")
+
+
+def _serve(args: argparse.Namespace) -> None:
+    import logging
+
+    import uvicorn
+
+    from supportiq.api.app import create_app
+
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
+    # Local only. The API has no authentication, so it must not face a network.
+    uvicorn.run(create_app(), host="127.0.0.1", port=args.port, access_log=False)
 
 
 def _predict(args: argparse.Namespace) -> None:
