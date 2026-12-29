@@ -1,0 +1,99 @@
+{
+  "evaluated_on": "validation",
+  "dataset_fingerprint": "145aff415bb2b9e45df7956711d31509580f600057600740fe29e893e3ade0c6",
+  "M1": {
+    "tried": [
+      {
+        "C": 1.0,
+        "class_weight": null,
+        "macro_f1": 0.7589
+      },
+      {
+        "C": 3.0,
+        "class_weight": null,
+        "macro_f1": 0.7625
+      },
+      {
+        "C": 10.0,
+        "class_weight": null,
+        "macro_f1": 0.7664
+      },
+      {
+        "C": 1.0,
+        "class_weight": "balanced",
+        "macro_f1": 0.7712
+      },
+      {
+        "C": 3.0,
+        "class_weight": "balanced",
+        "macro_f1": 0.7757
+      },
+      {
+        "C": 10.0,
+        "class_weight": "balanced",
+        "macro_f1": 0.7784
+      }
+    ],
+    "selected": {
+      "C": 10.0,
+      "class_weight": "balanced"
+    }
+  },
+  "M2": {
+    "tried": [
+      {
+        "n_estimators": 200,
+        "class_weight": null,
+        "windows": 1,
+        "macro_f1": 0.7301
+      },
+      {
+        "n_estimators": 500,
+        "class_weight": null,
+        "windows": 1,
+        "macro_f1": 0.7394
+      },
+      {
+        "n_estimators": 200,
+        "class_weight": "balanced",
+        "windows": 1,
+        "macro_f1": 0.7512
+      },
+      {
+        "n_estimators": 500,
+        "class_weight": "balanced",
+        "windows": 1,
+        "macro_f1": 0.7598
+      },
+      {
+        "n_estimators": 200,
+        "class_weight": null,
+        "windows": 4,
+        "macro_f1": 0.733
+      },
+      {
+        "n_estimators": 500,
+        "class_weight": null,
+        "windows": 4,
+        "macro_f1": 0.7385
+      },
+      {
+        "n_estimators": 200,
+        "class_weight": "balanced",
+        "windows": 4,
+        "macro_f1": 0.7451
+      },
+      {
+        "n_estimators": 500,
+        "class_weight": "balanced",
+        "windows": 4,
+        "macro_f1": 0.749
+      }
+    ],
+    "selected": {
+      "n_estimators": 500,
+      "class_weight": "balanced",
+      "windows": 1
+    }
+  }
+}
