@@ -147,6 +147,20 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(body["results"]["M1"]["metrics"]["macro_f1"], 0.5)
 
 
+class WebPageTests(unittest.TestCase):
+    def test_page_is_served_only_when_built(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            web = root / "dist"
+            missing = TestClient(create_app(root, root, web))
+            self.assertEqual(missing.get("/").status_code, 404)
+            web.mkdir()
+            (web / "index.html").write_text("<p>page</p>", encoding="utf-8")
+            client = TestClient(create_app(root, root, web))
+            self.assertIn("page", client.get("/").text)
+            self.assertFalse(client.get("/v1/metrics").json()["available"])
+
+
 class ReviewTests(unittest.TestCase):
     def test_review_flag(self):
         champion = Champion(mock.Mock(), 0.65)

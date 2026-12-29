@@ -1,35 +1,30 @@
 # Status
 
-**Last completed phase:** 2, EDA and baselines (2026-12-29). Awaiting review.
+**Last completed phase:** 6, web page (2026-12-29). Phases 0 to 6 are done.
 
-## Phase 2 results
+## Results
 
-- 55 of 55 tests pass on Windows 11 with Python 3.11.6.
-- Validation macro F1: M0 0.1454, M1 0.7589. Details are in `docs/experiments.md`.
-- The saved M1 bundle reproduces the scores of the trained model on five synthetic
-  requests, and the reported macro F1 when recomputed from the bundle.
-- The EDA report is in `reports/eda/README.md`.
-- The test set has not been evaluated. The loader refuses to open it without a flag.
+- Champion: M1, TF-IDF with logistic regression (`M1-20261229T154209Z`).
+- Final test, run once: macro F1 0.7655, accuracy 85.2%. MiniLM with XGBoost: 0.7555.
+- Review threshold 0.65: on the test set 85.9% accepted with 90.5% accuracy.
+- API and offline predictions agree within rounding on 200 validation texts.
+- 86 Python tests and 12 web tests pass on Windows 11.
+- Checked in a browser: an ambiguous complaint with the review flag, a stopped service,
+  a phone-sized screen, and light and dark colors.
 
 ## Decisions
 
-- Labels are encoded in the frozen order from the manifest, so all models share columns.
-- Reports include a second score without validation rows that reuse training templates.
-- Bundles are never overwritten. Loading fails if the model file, sanitizer version or
-  scikit-learn version differs.
-- The share of complaints truncated by MiniLM is not in the EDA report yet, because it
-  needs the MiniLM tokenizer.
+- The tested model is frozen in `reports/frozen.json`. The API loads exactly that file.
+- MiniLM and the numeric features are not served: they are slower and not more accurate.
+- The API listens on this computer only and never logs complaint text.
+- `POST /v1/feedback` is optional in the brief and is not built. The page shows
+  alternatives but cannot store a corrected product yet.
 
 ## Blockers
 
 None.
 
-## Next step: Phase 3 (brief pages 6 and 7)
+## Next step: Phase 7 (brief pages 13 and 14)
 
-Not started. Frozen MiniLM embeddings with a cache, then XGBoost (M2), then M2 plus six
-numeric features (M3). Measure the truncation rate.
-
-Ask before downloading: the MiniLM weights from Hugging Face, plus PyTorch,
-sentence-transformers and XGBoost for the local environment.
-
-To start, tell Claude Code: `dalje`
+Fresh-environment test, model card, lint and continuous integration, sample requests and
+a demo script. Phase 8 is optional: feedback, named entities, similar cases.

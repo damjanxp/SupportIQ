@@ -12,6 +12,7 @@ from typing import Any
 from fastapi import FastAPI, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 from supportiq.api.schemas import (
     AnalyzeRequest,
@@ -36,7 +37,9 @@ class ModelUnavailable(Exception):
 
 
 def create_app(
-    artifacts_dir: Path = Path("artifacts"), reports_dir: Path = Path("reports")
+    artifacts_dir: Path = Path("artifacts"),
+    reports_dir: Path = Path("reports"),
+    web_dir: Path = Path("web/dist"),
 ) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -142,6 +145,9 @@ def create_app(
             results=report["results"],
         )
 
+    # The built web page, if there is one. API routes above take precedence.
+    if web_dir.is_dir():
+        app.mount("/", StaticFiles(directory=web_dir, html=True))
     return app
 
 

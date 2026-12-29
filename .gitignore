@@ -17,3 +17,10 @@ dist/
 
 # The original brief contains personal details and stays on the local machine.
 /docs/SupportIQ_Claude_Code.pdf
+
+# Web build
+node_modules/
+/web/dist/
+
+# Local tool settings
+/.claude/

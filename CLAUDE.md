@@ -24,6 +24,9 @@ If the Read tool cannot open the PDF, use `pdftotext -layout` from Git Bash.
 
     .\.venv\Scripts\python.exe -m supportiq inspect --input tests/fixtures/complaints.csv
     .\.venv\Scripts\python.exe -m unittest discover -s tests -v
+    .\.venv\Scripts\python.exe -m supportiq serve
+    npm --prefix web test
+    npm --prefix web run build
 
 Setup is in `README.md`.
 
@@ -40,6 +43,10 @@ Setup is in `README.md`.
 - `src/supportiq/ml/train.py`: baseline configurations, training and run reports
 - `src/supportiq/ml/metrics.py`, `templates.py`, `bundle.py`, `eda.py`: evaluation,
   near-duplicate detection, saved models and the EDA report
+- `src/supportiq/ml/embeddings.py`, `features.py`: MiniLM with its cache, numeric features
+- `src/supportiq/ml/selection.py`, `final.py`: tuning, champion, threshold, one-time test
+- `src/supportiq/api/`: FastAPI service. It also serves `web/dist` if it was built
+- `web/`: React and TypeScript page (Vite, Vitest)
 - `src/supportiq/cli.py`: command-line interface
 - `docs/experiments.md`: every run with its results. `reports/`: generated output
 - `tests/`: unittest suite, with a synthetic fixture in `tests/fixtures/`
@@ -53,6 +60,8 @@ Add folders and dependencies only in the phase that needs them.
   complaint columns as features.
 - Split by date. Fit everything on training data only, and select on validation.
   Open the test set once, after the configuration is frozen.
+- The test set was used on 2026-12-29. Do not change the champion, threshold or labels
+  based on it. A new model needs a new, untouched period.
 - Never commit or log real complaint text, embeddings or model binaries.
 - Commit code before a recorded training run, so its report names a clean revision.
 - Default tests must run offline on synthetic data.
