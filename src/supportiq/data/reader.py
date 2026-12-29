@@ -12,6 +12,8 @@ from functools import lru_cache
 from pathlib import Path
 from typing import TextIO
 
+from supportiq.errors import SupportIQError
+
 ID_COLUMN = "Complaint ID"
 DATE_COLUMN = "Date received"
 TEXT_COLUMN = "Consumer complaint narrative"
@@ -31,7 +33,7 @@ REJECTION_REASONS = (
 )
 
 
-class InputError(Exception):
+class InputError(SupportIQError):
     """The file as a whole cannot be processed."""
 
 

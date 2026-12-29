@@ -6,6 +6,8 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
 
+from supportiq.errors import SupportIQError
+
 SEED = 42
 LABEL_COUNT = 5
 # Partitions with fewer rows of a class than this get a warning in the manifest.
@@ -38,7 +40,7 @@ class Candidate:
     offset: int
 
 
-class SplitError(Exception):
+class SplitError(SupportIQError):
     """The data cannot support the evaluation protocol."""
 
 
