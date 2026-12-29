@@ -1,6 +1,7 @@
 # Status
 
-**Last completed phase:** 6, web page (2026-12-29). Phases 0 to 6 are done.
+**Last completed phase:** 7, delivery (2026-12-29). Phases 0 to 7 are done, except for the
+two open items below.
 
 ## Results
 
@@ -9,6 +10,9 @@
 - Review threshold 0.65: on the test set 85.9% accepted with 90.5% accuracy.
 - API and offline predictions agree within rounding on 200 validation texts.
 - 86 Python tests and 12 web tests pass on Windows 11.
+- A fresh clone, installed by following `README.md`, passes lint, the web tests and build,
+  and all Python tests. The two known-error tests are skipped there, because the trained
+  model is not in the repository.
 - Checked in a browser: an ambiguous complaint with the review flag, a stopped service,
   a phone-sized screen, and light and dark colors.
 
@@ -17,14 +21,17 @@
 - The tested model is frozen in `reports/frozen.json`. The API loads exactly that file.
 - MiniLM and the numeric features are not served: they are slower and not more accurate.
 - The API listens on this computer only and never logs complaint text.
+- CI runs Python on Windows, because `requirements.lock` was recorded there.
 - `POST /v1/feedback` is optional in the brief and is not built. The page shows
   alternatives but cannot store a corrected product yet.
 
-## Blockers
+## Open
 
-None.
+- CI (`.github/workflows/ci.yml`) has not run yet. It starts after a push, which needs the
+  user's approval.
+- The walkthrough video has to be recorded by the user. Script: `docs/walkthrough.md`.
 
-## Next step: Phase 7 (brief pages 13 and 14)
+## Next step
 
-Fresh-environment test, model card, lint and continuous integration, sample requests and
-a demo script. Phase 8 is optional: feedback, named entities, similar cases.
+Test the demo with the user: `.\.venv\Scripts\python.exe -m supportiq serve`. Phase 8 is
+optional: feedback, named entities, similar cases, fine-tuning.
