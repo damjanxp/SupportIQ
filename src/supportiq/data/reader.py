@@ -1,10 +1,16 @@
 """Streaming CSV reader and row validation for complaint exports."""
 
 import csv
+import io
+import zipfile
+import zlib
 from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import date, datetime
+from functools import lru_cache
 from pathlib import Path
+from typing import TextIO
 
 ID_COLUMN = "Complaint ID"
 DATE_COLUMN = "Date received"
@@ -43,6 +49,8 @@ class Rejection:
     reason: str
 
 
+# Cached because an export has millions of rows but few distinct dates.
+@lru_cache(maxsize=10_000)
 def parse_date(value: str) -> date | None:
     """Parse MM/DD/YYYY or YYYY-MM-DD. Return None for anything else."""
     for date_format in DATE_FORMATS:
@@ -53,31 +61,65 @@ def parse_date(value: str) -> date | None:
     return None
 
 
-def read_complaints(path: Path) -> Iterator[Complaint | Rejection]:
-    """Yield one result per data row, in file order.
+def read_complaints(
+    path: Path, member: str | None = None, accepted_ids: set[str] | None = None
+) -> Iterator[Complaint | Rejection]:
+    """Yield one result per data row of a CSV or ZIP file, in file order.
 
-    Only the seen IDs are held in memory, so large exports can be streamed.
+    Only the accepted IDs are held in memory, so large exports can be streamed.
+    A ZIP with several CSV files needs an explicit member name. Pass the same
+    accepted_ids set for several files to detect duplicate IDs across them.
     Raises InputError if the file is unreadable or lacks a required column.
     """
+    if accepted_ids is None:
+        accepted_ids = set()
     try:
-        # utf-8-sig accepts files with or without a byte-order mark.
-        # newline="" lets the csv module handle newlines inside quoted fields.
-        with path.open(encoding="utf-8-sig", newline="") as handle:
+        with _open_text(path, member) as handle:
             # strict=True reports broken quoting instead of silently merging rows.
             rows = csv.reader(handle, strict=True)
             try:
-                yield from _validate_rows(rows)
+                yield from _validate_rows(rows, accepted_ids)
             except csv.Error as error:
                 raise InputError(
                     f"invalid CSV near line {rows.line_num}: {error}"
                 ) from error
-    except OSError as error:
-        raise InputError(f"cannot read {path}: {error.strerror}") from error
     except UnicodeDecodeError as error:
         raise InputError(f"{path} is not valid UTF-8") from error
+    except (zipfile.BadZipFile, zlib.error, EOFError) as error:
+        raise InputError(f"{path} is a damaged ZIP file: {error}") from error
+    except OSError as error:
+        raise InputError(f"cannot read {path}: {error.strerror or error}") from error
 
 
-def _validate_rows(rows: Iterator[list[str]]) -> Iterator[Complaint | Rejection]:
+@contextmanager
+def _open_text(path: Path, member: str | None) -> Iterator[TextIO]:
+    # utf-8-sig accepts files with or without a byte-order mark.
+    # newline="" lets the csv module handle newlines inside quoted fields.
+    if path.suffix.lower() != ".zip":
+        if member is not None:
+            raise InputError("a member name is only valid for ZIP files")
+        with path.open(encoding="utf-8-sig", newline="") as handle:
+            yield handle
+        return
+    with zipfile.ZipFile(path) as archive:
+        names = [name for name in archive.namelist() if name.lower().endswith(".csv")]
+        if member is None and len(names) != 1:
+            raise InputError(
+                f"expected one CSV in the ZIP, found {len(names)}; choose one with --member"
+            )
+        if member is not None and member not in names:
+            raise InputError(f"the ZIP has no CSV named {member}")
+        # Streamed from the archive, so nothing is extracted to disk.
+        with (
+            archive.open(member or names[0]) as binary,
+            io.TextIOWrapper(binary, encoding="utf-8-sig", newline="") as handle,
+        ):
+            yield handle
+
+
+def _validate_rows(
+    rows: Iterator[list[str]], accepted_ids: set[str]
+) -> Iterator[Complaint | Rejection]:
     header = [name.strip() for name in next(rows, [])]
     missing = [name for name in REQUIRED_COLUMNS if name not in header]
     if missing:
@@ -87,7 +129,6 @@ def _validate_rows(rows: Iterator[list[str]]) -> Iterator[Complaint | Rejection]
         raise InputError("repeated required columns: " + ", ".join(repeated))
 
     positions = [header.index(name) for name in REQUIRED_COLUMNS]
-    accepted_ids: set[str] = set()
     for row in rows:
         if not row:  # A completely blank line is not a record.
             continue

@@ -3,8 +3,9 @@
 SupportIQ will suggest a product queue for an English-language customer complaint,
 comparing a TF-IDF baseline with MiniLM embeddings and XGBoost.
 
-**Current state:** Phase 0. The repository contains a CSV validator and quality
-report. No model has been trained and there are no results yet.
+**Current state:** Phase 1 in progress. The repository contains a data validator and a
+pipeline that builds a time-based train, validation and test split. It has been tested
+on synthetic data only. No model has been trained and there are no results yet.
 
 ## Setup (Windows PowerShell)
 
@@ -26,7 +27,7 @@ The project itself has no dependencies.
 .\.venv\Scripts\python.exe -m supportiq inspect --input tests/fixtures/complaints.csv
 ```
 
-This prints a JSON report with counts only, never complaint text. Exit code 0 means
+`--input` also accepts a ZIP file. This prints a JSON report with counts only, never complaint text. Exit code 0 means
 the file was processed, even if some rows were rejected. Exit code 2 means the file
 could not be processed, for example because a required column is missing.
 
@@ -41,6 +42,17 @@ Each rejected row is counted under the first reason that applies:
 4. `empty_text`
 5. `missing_label`
 6. `duplicate_id`: an earlier accepted row has the same ID
+
+## Prepare a dataset
+
+Save the CFPB archive files listed in [docs/data.md](docs/data.md) to `data/raw/`, then:
+
+```powershell
+.\.venv\Scripts\python.exe -m supportiq prepare --input (Get-ChildItem data/raw/*.zip).FullName --source "CFPB narratives archive, 2025 files" --retrieved-on YYYY-MM-DD
+```
+
+This writes the partitions and a manifest to `data/processed/`. The same document
+describes redaction, deduplication and the split.
 
 ## Tests
 
@@ -58,6 +70,5 @@ Remove-Item Env:PYTHONPATH
 
 ## Data
 
-`tests/fixtures/complaints.csv` is entirely synthetic. Later phases will use public
-[CFPB complaint data](https://www.consumerfinance.gov/data-research/consumer-complaints/),
-kept in the git-ignored `data/` folder.
+`tests/fixtures/complaints.csv` is entirely synthetic. Real complaints
+come from a public CFPB archive and stay in the git-ignored `data/` folder.

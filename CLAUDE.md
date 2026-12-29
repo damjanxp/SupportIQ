@@ -30,6 +30,11 @@ Setup is in `README.md`.
 
 - `src/supportiq/data/reader.py`: streaming CSV reader and row validation
 - `src/supportiq/data/report.py`: aggregate quality report
+- `src/supportiq/data/sanitize.py`: redaction and text fingerprints. Increase
+  `SANITIZER_VERSION` when a rule changes
+- `src/supportiq/data/split.py`: frozen partitions, label scope and sampling
+- `src/supportiq/data/prepare.py`: builds the partitions and the manifest
+- `docs/data.md`: data source and evaluation protocol
 - `src/supportiq/cli.py`: command-line interface
 - `tests/`: unittest suite, with a synthetic fixture in `tests/fixtures/`
 - `data/`, `artifacts/`: git-ignored local data and models, created when needed
