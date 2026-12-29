@@ -1,0 +1,270 @@
+{
+  "run_id": "M3-20261229T143453Z",
+  "model": "M3",
+  "config": {
+    "classifier": "XGBClassifier",
+    "objective": "multi:softprob",
+    "tree_method": "hist",
+    "max_depth": 5,
+    "learning_rate": 0.08,
+    "n_estimators": 200,
+    "subsample": 0.85,
+    "colsample_bytree": 0.8,
+    "n_jobs": 4
+  },
+  "seed": 42,
+  "git_revision": "7aca6542d1ce",
+  "environment": {
+    "python": "3.11.6",
+    "numpy": "2.4.6",
+    "scikit-learn": "1.9.1",
+    "platform": "Windows",
+    "xgboost": "3.2.0"
+  },
+  "dataset_fingerprint": "145aff415bb2b9e45df7956711d31509580f600057600740fe29e893e3ade0c6",
+  "train_rows": 20000,
+  "evaluated_on": "validation",
+  "metrics": {
+    "rows": 5000,
+    "macro_f1": 0.7304,
+    "weighted_f1": 0.8047,
+    "accuracy": 0.8136,
+    "top_3_accuracy": 0.9874,
+    "per_label": {
+      "Credit reporting or other personal consumer reports": {
+        "precision": 0.8381,
+        "recall": 0.9555,
+        "f1": 0.893,
+        "support": 2856
+      },
+      "Debt collection": {
+        "precision": 0.8305,
+        "recall": 0.5765,
+        "f1": 0.6806,
+        "support": 935
+      },
+      "Checking or savings account": {
+        "precision": 0.7284,
+        "recall": 0.7542,
+        "f1": 0.741,
+        "support": 480
+      },
+      "Money transfer, virtual currency, or money service": {
+        "precision": 0.7754,
+        "recall": 0.6512,
+        "f1": 0.7079,
+        "support": 281
+      },
+      "Credit card": {
+        "precision": 0.7044,
+        "recall": 0.5692,
+        "f1": 0.6296,
+        "support": 448
+      }
+    },
+    "zero_support_labels": [],
+    "confusion_matrix": [
+      [
+        2729,
+        85,
+        11,
+        1,
+        30
+      ],
+      [
+        370,
+        539,
+        5,
+        2,
+        19
+      ],
+      [
+        25,
+        7,
+        362,
+        37,
+        49
+      ],
+      [
+        8,
+        4,
+        77,
+        183,
+        9
+      ],
+      [
+        124,
+        14,
+        42,
+        13,
+        255
+      ]
+    ],
+    "confusion_matrix_by_row": [
+      [
+        0.9555,
+        0.0298,
+        0.0039,
+        0.0004,
+        0.0105
+      ],
+      [
+        0.3957,
+        0.5765,
+        0.0053,
+        0.0021,
+        0.0203
+      ],
+      [
+        0.0521,
+        0.0146,
+        0.7542,
+        0.0771,
+        0.1021
+      ],
+      [
+        0.0285,
+        0.0142,
+        0.274,
+        0.6512,
+        0.032
+      ],
+      [
+        0.2768,
+        0.0312,
+        0.0938,
+        0.029,
+        0.5692
+      ]
+    ]
+  },
+  "metrics_without_templates": {
+    "rows": 4307,
+    "macro_f1": 0.7211,
+    "weighted_f1": 0.7785,
+    "accuracy": 0.7876,
+    "top_3_accuracy": 0.9854,
+    "per_label": {
+      "Credit reporting or other personal consumer reports": {
+        "precision": 0.8029,
+        "recall": 0.944,
+        "f1": 0.8678,
+        "support": 2214
+      },
+      "Debt collection": {
+        "precision": 0.8302,
+        "recall": 0.5773,
+        "f1": 0.681,
+        "support": 906
+      },
+      "Checking or savings account": {
+        "precision": 0.7262,
+        "recall": 0.7521,
+        "f1": 0.7389,
+        "support": 476
+      },
+      "Money transfer, virtual currency, or money service": {
+        "precision": 0.758,
+        "recall": 0.6288,
+        "f1": 0.6874,
+        "support": 264
+      },
+      "Credit card": {
+        "precision": 0.7044,
+        "recall": 0.5705,
+        "f1": 0.6304,
+        "support": 447
+      }
+    },
+    "zero_support_labels": [],
+    "confusion_matrix": [
+      [
+        2090,
+        82,
+        11,
+        1,
+        30
+      ],
+      [
+        357,
+        523,
+        5,
+        2,
+        19
+      ],
+      [
+        25,
+        7,
+        358,
+        37,
+        49
+      ],
+      [
+        8,
+        4,
+        77,
+        166,
+        9
+      ],
+      [
+        123,
+        14,
+        42,
+        13,
+        255
+      ]
+    ],
+    "confusion_matrix_by_row": [
+      [
+        0.944,
+        0.037,
+        0.005,
+        0.0005,
+        0.0136
+      ],
+      [
+        0.394,
+        0.5773,
+        0.0055,
+        0.0022,
+        0.021
+      ],
+      [
+        0.0525,
+        0.0147,
+        0.7521,
+        0.0777,
+        0.1029
+      ],
+      [
+        0.0303,
+        0.0152,
+        0.2917,
+        0.6288,
+        0.0341
+      ],
+      [
+        0.2752,
+        0.0313,
+        0.094,
+        0.0291,
+        0.5705
+      ]
+    ]
+  },
+  "input_columns": 390,
+  "fit_seconds": 72.1,
+  "input_seconds": 4.272,
+  "predict_seconds": 0.071,
+  "encoder": {
+    "name": "sentence-transformers/all-MiniLM-L6-v2",
+    "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+    "dimension": 384,
+    "max_tokens": 256
+  },
+  "embedding_seconds_including_cache": 917.8,
+  "truncated_share": {
+    "train": 0.3696,
+    "validation": 0.4224
+  }
+}
