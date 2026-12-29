@@ -1,5 +1,6 @@
 import contextlib
 import csv
+import importlib
 import io
 import json
 import random
@@ -142,6 +143,9 @@ class TrainingTests(unittest.TestCase):
         self.assertIn("cannot read the bundle", err)
 
     def test_eda_command_writes_aggregate_report(self):
+        # On a new machine, the first import may announce a font cache on stderr. Import it
+        # here, so that the check below sees only the command's own output.
+        importlib.import_module("matplotlib.font_manager")
         output = self.root / "eda"
         code, _, err = self.run_cli(
             "eda", "--data", str(self.data), "--output", str(output)

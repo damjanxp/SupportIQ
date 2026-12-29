@@ -27,8 +27,9 @@ two open items below.
 
 ## Open
 
-- CI (`.github/workflows/ci.yml`) has not run yet. It starts after a push, which needs the
-  user's approval.
+- The first CI run (2026-12-29) passed the web job and failed one Python test: a new machine
+  prints a Matplotlib font cache notice, and the test expected no messages. The test is
+  fixed and the failure was reproduced locally. CI has to confirm it after the next push.
 - The walkthrough video has to be recorded by the user. Script: `docs/walkthrough.md`.
 
 ## Next step
