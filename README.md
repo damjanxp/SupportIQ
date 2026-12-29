@@ -3,9 +3,9 @@
 SupportIQ will suggest a product queue for an English-language customer complaint,
 comparing a TF-IDF baseline with MiniLM embeddings and XGBoost.
 
-**Current state:** Phase 1 in progress. The repository contains a data validator and a
-pipeline that builds a time-based train, validation and test split. It has been tested
-on synthetic data only. No model has been trained and there are no results yet.
+**Current state:** Phase 1 complete. The repository contains a data validator and a
+pipeline that builds a time-based train, validation and test split from public 2025
+complaints. No model has been trained and there are no model results yet.
 
 ## Setup (Windows PowerShell)
 

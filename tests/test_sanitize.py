@@ -17,6 +17,10 @@ class SanitizeTests(unittest.TestCase):
             "On XX/XX/XXXX, XXXX XXXX called": "On [REDACTED], [REDACTED] called",
             "In XX/XX/2025 I paid": "In [REDACTED]/2025 I paid",
             "Paid {$1,249.50} twice": "Paid $1,249.50 twice",
+            "Paid {$.99} and {$XXXX}.": "Paid $.99 and $[REDACTED].",
+            "Paid {$12.50XXXX XXXX today": "Paid $12.50[REDACTED] today",
+            "myXXXX accountXXXX XXXXBank": "my[REDACTED] account[REDACTED]Bank",
+            "onXX/XX/2025 and XX/XX/XXXXthe": "on[REDACTED]/2025 and [REDACTED]the",
         }
         for text, expected in cases.items():
             with self.subTest(text=text):
@@ -26,7 +30,7 @@ class SanitizeTests(unittest.TestCase):
         for text in (
             "I did NOT pay $249, or $12345678.00!",
             "On 2025-01-02 and 12/31/2025 I paid $1,234,567.89.",
-            "ZIP 90210, 30 days, 1099 form, Exxon",
+            "ZIP 90210, 30 days, 1099 form, Exxon, EXXON, XXL",
         ):
             with self.subTest(text=text):
                 self.assertEqual(sanitize(text), text)
