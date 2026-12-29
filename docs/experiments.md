@@ -65,6 +65,9 @@ M2 and M3 took between 23 and 75 seconds to load in two measurements, against ab
 second for M1. The laptop was not isolated from other work, so treat these as
 approximate.
 
+Training on the same laptop took 15 seconds for the tuned M1 and about 143 seconds for the
+tuned M2 and M3. Encoding the training and validation texts once took another 15 minutes.
+
 ## Decision
 
 **M1 is the champion.** It has the best validation macro F1, needs no neural encoder and

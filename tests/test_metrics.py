@@ -48,6 +48,4 @@ class TemplateTests(unittest.TestCase):
             "a completely different story about a lost card and a slow bank reply",
             "",
         ]
-        self.assertEqual(
-            matches_training_template(texts, [template]), [True, False, False]
-        )
+        self.assertEqual(matches_training_template(texts, [template]), [True, False, False])

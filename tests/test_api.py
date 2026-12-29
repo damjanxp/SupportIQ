@@ -85,7 +85,9 @@ class ApiTests(unittest.TestCase):
         for content in (b"not json", b"[]", b'{"other": "x"}'):
             with self.subTest(content=content):
                 response = self.client.post(
-                    "/v1/analyze", content=content, headers={"content-type": "application/json"}
+                    "/v1/analyze",
+                    content=content,
+                    headers={"content-type": "application/json"},
                 )
                 self.assertEqual(response.status_code, 422)
 

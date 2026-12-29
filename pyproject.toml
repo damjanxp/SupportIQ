@@ -19,7 +19,16 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-test = ["httpx>=0.29,<1"]
+test = ["httpx>=0.29,<1", "ruff>=0.14,<0.15"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.ruff]
+line-length = 92
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["B", "E", "F", "I", "SIM", "UP"]
+# A split string is easier to read than a long list of words.
+ignore = ["SIM905"]

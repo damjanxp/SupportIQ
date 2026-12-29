@@ -1,10 +1,13 @@
 # SupportIQ
 
-SupportIQ will suggest a product queue for an English-language customer complaint,
-comparing a TF-IDF baseline with MiniLM embeddings and XGBoost.
+Companies receive complaints as free text, and someone has to decide which team handles
+each one. SupportIQ reads an English-language complaint, suggests one of five financial
+products and flags uncertain results for a person to review.
 
-**Current state:** Phase 6 of 7 complete. A local web page suggests one of five products for
-a complaint, shows the top three scores and flags uncertain results for review.
+It also compares two approaches on the same data: word counts with logistic regression
+(TF-IDF), and MiniLM sentence embeddings with XGBoost.
+
+## Results
 
 | Model | Macro F1 | Accuracy | Median time per complaint |
 |---|---:|---:|---:|
@@ -15,8 +18,32 @@ a complaint, shows the top three scores and flags uncertain results for review.
 
 Measured once on 5,000 complaints from November and December 2025. Training used 20,000
 complaints from January to August 2025. The simpler model was chosen on validation data
-before this test. See [experiments](docs/experiments.md), [data](docs/data.md),
-[API](docs/api.md) and the [data analysis](reports/eda/README.md).
+before this test. Its lead is small, but it is about 60 times faster.
+
+**Where it fails:**
+
+- It confuses debt collection with credit reporting, and money transfers with bank
+  accounts. Money transfer is the weakest class, with an F1 of 0.63.
+- It counts words without understanding them: "This is not about my credit card. My
+  checking account was closed" is confidently assigned to Credit card.
+- It knows only five products, so a student loan complaint still receives one of them.
+
+More detail: [model card](docs/model-card.md), [experiments](docs/experiments.md),
+[data](docs/data.md), [API](docs/api.md), [data analysis](reports/eda/README.md) and
+[demo script](docs/walkthrough.md).
+
+## How it works
+
+```mermaid
+flowchart LR
+  A[CFPB archive] --> B[Validate, redact, remove duplicates]
+  B --> C[Split by date]
+  C --> D[Train and compare models]
+  D --> E[Freeze champion and threshold]
+  E --> F[Test once]
+  E --> G[Local API]
+  G --> H[Web page]
+```
 
 ## Setup (Windows PowerShell)
 
@@ -105,6 +132,10 @@ After training and freezing the models and building the web page:
 Open http://localhost:8000. The service is reachable from this computer only.
 
 ## Tests
+
+```powershell
+.\.venv\Scripts\ruff.exe check
+```
 
 ```powershell
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v

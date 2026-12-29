@@ -143,7 +143,9 @@ class TrainingTests(unittest.TestCase):
 
     def test_eda_command_writes_aggregate_report(self):
         output = self.root / "eda"
-        code, _, err = self.run_cli("eda", "--data", str(self.data), "--output", str(output))
+        code, _, err = self.run_cli(
+            "eda", "--data", str(self.data), "--output", str(output)
+        )
         self.assertEqual((code, err), (0, ""))
         self.assertEqual(
             {path.name for path in output.iterdir()},

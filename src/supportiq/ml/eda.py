@@ -136,7 +136,8 @@ def _render(
         "",
         "![Training rows by label](labels.png)",
         "",
-        f"Always predicting the largest label would be right for {counts.max() / total:.1%}",
+        "Always predicting the largest label would be right for "
+        f"{counts.max() / total:.1%}",
         "of training rows while never finding any other label. This is why macro F1, not",
         "accuracy, is the headline metric.",
         "",

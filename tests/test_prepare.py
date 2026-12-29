@@ -10,7 +10,13 @@ from pathlib import Path
 from supportiq.cli import main
 from supportiq.data.reader import InputError, read_complaints
 
-HEADER = ["Complaint ID", "Date received", "Consumer complaint narrative", "Product", "Issue"]
+HEADER = [
+    "Complaint ID",
+    "Date received",
+    "Consumer complaint narrative",
+    "Product",
+    "Issue",
+]
 ROWS = [
     ["10", "2025-01-05", "Card fee of {$20.00}, call 555-123-4567", "Card", "leaky issue"],
     ["11", "2025-02-05", "Loan problem", "Loan", ""],

@@ -43,6 +43,7 @@ python-dateutil==4.0.0
 PyYAML==6.0.5
 regex==2026.12.31
 rich==15.0.0
+ruff==0.14.14
 safetensors==0.8.0
 scikit-learn==1.9.1
 scipy==1.17.1
